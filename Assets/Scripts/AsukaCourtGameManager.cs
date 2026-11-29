@@ -50,6 +50,11 @@ namespace AsukaHistoryCourt
 
         // エピソード管理システム（第1話：飛鳥時代 / 第2話：奈良時代）
         public const string ClearedEpisodePrefKey = "Gyakuten_ClearedEpisode";
+        public const string HardModePrefKey = "Gyakuten_HardMode";
+        private bool _isHardMode = false;
+        private Button _titleDifficultyBtn;
+        private Text _titleDifficultyBtnText;
+        private Image _titleDifficultyBtnFill;
         private int _currentEpisodeNumber = 1;
         private EpisodeData _currentEpisodeData;
         private GameObject _episodeSelectModalPanel;
@@ -138,9 +143,14 @@ namespace AsukaHistoryCourt
         // 法廷パート用UI（参照画像1〜4 完全再現）
         private int _currentRoundIndex = 0;
         private int _currentStatementIndex = 0;
+        private int _roundHintCount = 0;
         private int _playerTrustLife = 5;
         private const int MaxTrustLife = 5;
         private bool _isInCourtConversation = false;
+        private bool _isShowingFinalChoice = false;
+        private GameObject _courtChoicePanel;
+        private Text _courtChoiceHeaderText;
+        private Button[] _courtChoiceButtons = new Button[3];
         private Image[] _penaltyBarSegments = new Image[MaxTrustLife];
         private Button _topLeftPressBtn;
         private Button _topRightPresentBtn;
@@ -270,12 +280,14 @@ namespace AsukaHistoryCourt
 
         private void Awake()
         {
+            _isHardMode = PlayerPrefs.GetInt(HardModePrefKey, 0) == 1;
             InitializeResources();
             LoadEpisode(1);
             EnsureCameraAndEventSystem();
             BuildAllGameUI();
             UpdateEpisodeDynamicUI();
             UpdateMuteButtonVisual();
+            UpdateDifficultyButtonVisual();
             SwitchPhase(GamePhase.Title);
         }
 
@@ -360,6 +372,15 @@ namespace AsukaHistoryCourt
                 (_episodeSelectModalPanel != null && _episodeSelectModalPanel.activeSelf) ||
                 _isPlayingCutIn)
             {
+                return;
+            }
+
+            // 最終推理3択の表示中は数字キー 1〜3 のみ受け付ける
+            if (_isShowingFinalChoice)
+            {
+                if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) OnSelectFinalChoice(0);
+                else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) OnSelectFinalChoice(1);
+                else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) OnSelectFinalChoice(2);
                 return;
             }
 
@@ -448,6 +469,29 @@ namespace AsukaHistoryCourt
                 _globalMuteButtonFill.color = muted
                     ? new Color(0.45f, 0.16f, 0.18f, 0.94f)
                     : new Color(0.14f, 0.36f, 0.42f, 0.94f);
+            }
+        }
+
+        private void OnToggleDifficultyMode()
+        {
+            _sound.PlayClick();
+            _isHardMode = !_isHardMode;
+            PlayerPrefs.SetInt(HardModePrefKey, _isHardMode ? 1 : 0);
+            PlayerPrefs.Save();
+            UpdateDifficultyButtonVisual();
+        }
+
+        private void UpdateDifficultyButtonVisual()
+        {
+            if (_titleDifficultyBtnText == null) return;
+            _titleDifficultyBtnText.text = _isHardMode
+                ? "🔥 本格推理モード（ミス5回でやり直し）"
+                : "🔰 学習モード（ペナルティ終了なし）";
+            if (_titleDifficultyBtnFill != null)
+            {
+                _titleDifficultyBtnFill.color = _isHardMode
+                    ? new Color(0.62f, 0.14f, 0.28f, 0.95f)
+                    : new Color(0.14f, 0.44f, 0.32f, 0.95f);
             }
         }
 
@@ -777,6 +821,26 @@ namespace AsukaHistoryCourt
                 _sound.PlayClick();
                 OpenEvidenceModal(false, isGalleryMode: true);
             });
+
+            // 10.5 左上：難易度モード切替ボタン（🔰 学習モード ⇄ 🔥 本格推理モード）
+            _titleDifficultyBtn = CreateAceCornerButton(
+                panel,
+                "DifficultyModeBtn",
+                "🔰 学習モード（ペナルティ終了なし）",
+                new Color(0.14f, 0.44f, 0.32f, 0.95f),
+                Vector2.zero,
+                Vector2.zero,
+                22
+            );
+            SetAnchor(_titleDifficultyBtn.GetComponent<RectTransform>(), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(225f, -38f), new Vector2(420f, 54f));
+            _titleDifficultyBtnText = _titleDifficultyBtn.GetComponentInChildren<Text>();
+            if (_titleDifficultyBtnText != null)
+            {
+                _titleDifficultyBtnText.resizeTextMinSize = 17;
+                _titleDifficultyBtnText.resizeTextMaxSize = 22;
+            }
+            _titleDifficultyBtnFill = _titleDifficultyBtn.transform.Find("InnerFill")?.GetComponent<Image>();
+            _titleDifficultyBtn.onClick.AddListener(OnToggleDifficultyMode);
 
             // 11. 最下部コピーライト表記
             Text copyText = CreateText(
@@ -1194,7 +1258,7 @@ namespace AsukaHistoryCourt
             );
             _courtNextLineBtn.onClick.AddListener(() =>
             {
-                if (_isPlayingCutIn) return;
+                if (_isPlayingCutIn || _isShowingFinalChoice) return;
                 if (_isInCourtConversation)
                 {
                     OnClickNextCourtConversationLine();
@@ -1210,7 +1274,7 @@ namespace AsukaHistoryCourt
             });
             _courtWholeBoxNextBtn.onClick.AddListener(() =>
             {
-                if (_isPlayingCutIn) return;
+                if (_isPlayingCutIn || _isShowingFinalChoice) return;
                 if (_isTypingText)
                 {
                     _skipCurrentTyping = true;
@@ -1247,10 +1311,31 @@ namespace AsukaHistoryCourt
             SetAnchor(botPresentBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(295f, 0f), new Vector2(220f, 54f));
             botPresentBtn.onClick.AddListener(() =>
             {
-                if (_isInCourtConversation || _isPlayingCutIn) return;
+                if (_isInCourtConversation || _isPlayingCutIn || _isShowingFinalChoice) return;
                 _sound.PlayClick();
                 OpenEvidenceModal(true);
             });
+
+            // -----------------------------------------------------------------
+            // 5. クライマックス最終推理3択オーバーレイパネル
+            // -----------------------------------------------------------------
+            RectTransform choiceBox = CreateAceDialogueStyleBox(panel, "CourtFinalChoicePanel", new Color(0.04f, 0.06f, 0.16f, 0.96f));
+            SetAnchor(choiceBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 80f), new Vector2(1060f, 380f));
+            _courtChoicePanel = choiceBox.gameObject;
+
+            _courtChoiceHeaderText = CreateText(choiceBox, "ChoiceHeader", "⚡ 決定的な推理を選択せよ！（キー 1〜3 でも選択可）", 30, FontStyle.Bold, new Color(1f, 0.90f, 0.38f), TextAnchor.UpperCenter);
+            SetAnchor(_courtChoiceHeaderText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -28f), new Vector2(-40f, 48f));
+
+            for (int i = 0; i < 3; i++)
+            {
+                int capturedChoice = i;
+                Button choiceBtn = CreateAceCornerButton(choiceBox, "FinalChoiceBtn_" + i, "", new Color(0.16f, 0.24f, 0.50f, 0.97f), Vector2.zero, Vector2.zero, 30);
+                float yPos = 80f - (i * 92f);
+                SetAnchor(choiceBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, yPos), new Vector2(960f, 74f));
+                choiceBtn.onClick.AddListener(() => OnSelectFinalChoice(capturedChoice));
+                _courtChoiceButtons[i] = choiceBtn;
+            }
+            _courtChoicePanel.SetActive(false);
 
             return panel.gameObject;
         }
@@ -1707,12 +1792,14 @@ namespace AsukaHistoryCourt
             _isPlayingCutIn = false;
             _isTypingText = false;
             _skipCurrentTyping = false;
+            _isShowingFinalChoice = false;
 
             if (_opTopEyelidBar != null) _opTopEyelidBar.sizeDelta = Vector2.zero;
             if (_opBottomEyelidBar != null) _opBottomEyelidBar.sizeDelta = Vector2.zero;
             if (_flashOverlay != null) _flashOverlay.color = new Color(1f, 1f, 1f, 0f);
             if (_shakeContainer != null) _shakeContainer.anchoredPosition = Vector2.zero;
             if (_cutInOverlayPanel != null) _cutInOverlayPanel.SetActive(false);
+            if (_courtChoicePanel != null) _courtChoicePanel.SetActive(false);
         }
 
         private void TriggerEyelids(float targetHeight, float duration)
@@ -2485,7 +2572,13 @@ namespace AsukaHistoryCourt
         {
             _currentRoundIndex = roundIdx;
             _currentStatementIndex = 0;
+            _roundHintCount = 0;
+            _isShowingFinalChoice = false;
+            if (_courtChoicePanel != null) _courtChoicePanel.SetActive(false);
+
             CrossExaminationRound round = _courtRounds[_currentRoundIndex];
+            // リトライ時にも初期状態から遊べるよう、ゆさぶり追加証言をリセット
+            round.statements.RemoveAll(s => s.isAddedStatement);
 
             _sound.PlayBgm(RetroSoundPlayer.BgmTrack.CrossExamination);
             SetWitnessExpression("normal");
@@ -2495,6 +2588,33 @@ namespace AsukaHistoryCourt
             {
                 EnterCrossExaminationState();
             });
+        }
+
+        private string GetCurrentRoundHint(CrossExaminationRound round)
+        {
+            if (_roundHintCount == 0 && !string.IsNullOrEmpty(round.partnerHintSoft))
+            {
+                _roundHintCount++;
+                return round.partnerHintSoft;
+            }
+            _roundHintCount++;
+            return round.partnerHint;
+        }
+
+        private bool ApplyCourtPenaltyAndCheckGameOver()
+        {
+            if (_isHardMode)
+            {
+                _playerTrustLife = Mathf.Max(0, _playerTrustLife - 1);
+                UpdateTrustLifeUI();
+                return _playerTrustLife <= 0;
+            }
+            else
+            {
+                _playerTrustLife = Mathf.Max(1, _playerTrustLife - 1);
+                UpdateTrustLifeUI();
+                return false;
+            }
         }
 
         private void SetCourtActionButtonsState(bool canExamine, bool allowRecordButton)
@@ -2509,7 +2629,9 @@ namespace AsukaHistoryCourt
         private void EnterCrossExaminationState()
         {
             _isPlayingCutIn = false;
+            _isShowingFinalChoice = false;
             _isInCourtConversation = false;
+            if (_courtChoicePanel != null) _courtChoicePanel.SetActive(false);
             SetCourtActionButtonsState(canExamine: true, allowRecordButton: true);
             _sound.PlayBgm(RetroSoundPlayer.BgmTrack.CrossExamination);
             SetWitnessExpression("normal");
@@ -2528,17 +2650,21 @@ namespace AsukaHistoryCourt
             {
                 dots += (i == _currentStatementIndex) ? "● " : "○ ";
             }
-            _statementIndexDotsText.text = $"尋問中 {dots.Trim()}";
+            _statementIndexDotsText.text = stmt.isAddedStatement
+                ? $"★追加 {dots.Trim()}"
+                : $"尋問中 {dots.Trim()}";
 
             SwitchCourtCamera(CourtCameraAngle.WitnessStand);
             _courtSpeakerText.text = FormatShortSpeakerName(round.witnessName);
 
-            // 証言内容のニュアンスに合わせた馬子の表情
+            // 証言内容のニュアンスに合わせた証人の表情
             CharacterEmotion stmtEmotion = DetectEmotionFromText(round.witnessName, stmt.text);
             SetWitnessEmotion(stmtEmotion, withEffects: false);
 
-            // 逆転裁判の証言テキストは鮮やかなグリーン！
-            _courtDialogueText.color = new Color(0.28f, 1f, 0.42f, 1f);
+            // 通常の証言は鮮やかなグリーン、ゆさぶりで引き出した追加証言はシアン発光で強調！
+            _courtDialogueText.color = stmt.isAddedStatement
+                ? new Color(0.35f, 0.96f, 1f, 1f)
+                : new Color(0.28f, 1f, 0.42f, 1f);
 
             if (_typingCoroutine != null) StopCoroutine(_typingCoroutine);
             _typingCoroutine = StartCoroutine(TypeTextRoutine(_courtDialogueText, stmt.text));
@@ -2546,7 +2672,7 @@ namespace AsukaHistoryCourt
 
         private void ChangeStatement(int delta)
         {
-            if (_isInCourtConversation || _isPlayingCutIn) return;
+            if (_isInCourtConversation || _isPlayingCutIn || _isShowingFinalChoice) return;
             _sound.PlayClick();
             CrossExaminationRound round = _courtRounds[_currentRoundIndex];
             _currentStatementIndex = (_currentStatementIndex + delta + round.statements.Count) % round.statements.Count;
@@ -2555,7 +2681,7 @@ namespace AsukaHistoryCourt
 
         private void OnClickPressStatement()
         {
-            if (_isInCourtConversation || _isPlayingCutIn) return;
+            if (_isInCourtConversation || _isPlayingCutIn || _isShowingFinalChoice) return;
             _isPlayingCutIn = true;
             _isInCourtConversation = true;
             SetCourtActionButtonsState(canExamine: false, allowRecordButton: false);
@@ -2573,8 +2699,20 @@ namespace AsukaHistoryCourt
             {
                 _isPlayingCutIn = false;
                 SetWitnessEmotion(CharacterEmotion.Sweat, withEffects: false);
+
+                bool willUnlockNewStatement = stmt.unlockedStatementAfterPress != null &&
+                                              !round.statements.Contains(stmt.unlockedStatementAfterPress);
+
                 PlayCourtConversation(stmt.pressReactionLines, () =>
                 {
+                    if (willUnlockNewStatement)
+                    {
+                        stmt.unlockedStatementAfterPress.isAddedStatement = true;
+                        int insertIdx = _currentStatementIndex + 1;
+                        round.statements.Insert(insertIdx, stmt.unlockedStatementAfterPress);
+                        _currentStatementIndex = insertIdx;
+                        _sound.PlayEvidenceGet();
+                    }
                     EnterCrossExaminationState();
                 });
             }));
@@ -2582,7 +2720,7 @@ namespace AsukaHistoryCourt
 
         private void OnConfirmPresentEvidence()
         {
-            if (_isPlayingCutIn || string.IsNullOrEmpty(_selectedEvidenceId)) return;
+            if (_isPlayingCutIn || _isShowingFinalChoice || string.IsNullOrEmpty(_selectedEvidenceId)) return;
 
             _isPlayingCutIn = true;
             _isInCourtConversation = true;
@@ -2610,34 +2748,31 @@ namespace AsukaHistoryCourt
                     _sound.PlayClearFanfare();
                     _sound.PlayBgm(RetroSoundPlayer.BgmTrack.Pursuit);
 
-                    // つきつけ成功時：馬子は大ダメージで白目を剥き、ミオは笑顔で大喜び！
+                    // つきつけ成功時：証人は大ダメージ、ミオは笑顔で大喜び！
                     SetWitnessEmotion(CharacterEmotion.Damage, withEffects: true);
                     SetMioEmotion(CharacterEmotion.Smile);
 
-                    List<string> lines = new List<string>(round.breakthroughDialogue);
-                    lines.Add($"裁判長：「{round.summaryPoint}」");
-
-                    PlayCourtConversation(lines.ToArray(), () =>
+                    if (round.finalChoice != null)
                     {
-                        if (_currentRoundIndex + 1 < _courtRounds.Count)
+                        PlayCourtConversation(round.breakthroughDialogue, () =>
                         {
-                            StartCourtRound(_currentRoundIndex + 1);
-                        }
-                        else
-                        {
-                            _sound.PlayClearFanfare();
-                            SwitchPhase(GamePhase.Ending);
-                        }
-                    });
+                            ShowFinalChoiceQuestion(round);
+                        });
+                    }
+                    else
+                    {
+                        List<string> lines = new List<string>(round.breakthroughDialogue);
+                        lines.Add($"裁判長：「{round.summaryPoint}」");
+                        PlayCourtConversation(lines.ToArray(), () => AdvanceAfterRoundCleared());
+                    }
                 }
                 else
                 {
                     _sound.PlayDamage();
                     TriggerFlashAndShake(0.35f, 18f);
-                    _playerTrustLife = Mathf.Max(1, _playerTrustLife - 1);
-                    UpdateTrustLifeUI();
+                    bool retryRound = ApplyCourtPenaltyAndCheckGameOver();
 
-                    // つきつけ失敗時：馬子は高笑い、レイは冷や汗、ミオはショック！
+                    // つきつけ失敗時：証人は高笑い、レイは冷や汗、ミオはショック！
                     SetWitnessEmotion(CharacterEmotion.Laugh, withEffects: false);
                     SetReiEmotion(CharacterEmotion.Sweat);
                     SetMioEmotion(CharacterEmotion.Shocked);
@@ -2646,28 +2781,147 @@ namespace AsukaHistoryCourt
                         ? "藤原 仲麻呂：「[laugh]フッハハハ！甘いぞ小僧！我が藤原の前にそのような史料など無力よ！」"
                         : "蘇我 馬子：「[laugh]フッフッフ…甘いぞ小僧！今の私の証言と、その史料は直接矛盾しておらんわ！」";
 
-                    string[] wrongLines = new string[]
+                    List<string> wrongLines = new List<string>
                     {
                         $"史堂 レイ：「[sweat]この『{presentedItem.title}』を見れば、証言と食い違っています！」",
                         witnessWrongLine,
-                        $"古文 ミオ：「[think]うーん、今の証言（{_currentStatementIndex + 1}番目）と『{presentedItem.title}』の組み合わせじゃなかったみたい…」",
-                        round.partnerHint
+                        $"古文 ミオ：「[think]うーん、今の証言（{_currentStatementIndex + 1}番目）と『{presentedItem.title}』の組み合わせじゃなかったみたい…」"
                     };
 
-                    PlayCourtConversation(wrongLines, () =>
+                    if (retryRound)
                     {
-                        EnterCrossExaminationState();
-                    });
+                        wrongLines.Add("裁判長：「静粛に！弁護人の信頼ゲージが尽きた！頭を冷やして、この尋問を最初からやり直したまえ！」");
+                        PlayCourtConversation(wrongLines.ToArray(), () =>
+                        {
+                            _playerTrustLife = MaxTrustLife;
+                            UpdateTrustLifeUI();
+                            StartCourtRound(_currentRoundIndex);
+                        });
+                    }
+                    else
+                    {
+                        wrongLines.Add(GetCurrentRoundHint(round));
+                        PlayCourtConversation(wrongLines.ToArray(), () =>
+                        {
+                            EnterCrossExaminationState();
+                        });
+                    }
                 }
             }));
         }
 
+        private void ShowFinalChoiceQuestion(CrossExaminationRound round)
+        {
+            FinalChoiceQuestion q = round.finalChoice;
+            if (q == null || _courtChoicePanel == null)
+            {
+                AdvanceAfterRoundCleared();
+                return;
+            }
+
+            _isShowingFinalChoice = true;
+            _isInCourtConversation = true;
+            SetCourtActionButtonsState(canExamine: false, allowRecordButton: true);
+
+            _courtSpeakerText.text = FormatShortSpeakerName(q.speakerName);
+            _courtDialogueText.color = new Color(1f, 0.92f, 0.45f, 1f);
+            if (_typingCoroutine != null) StopCoroutine(_typingCoroutine);
+            _typingCoroutine = StartCoroutine(TypeTextRoutine(_courtDialogueText, q.promptText));
+
+            for (int i = 0; i < _courtChoiceButtons.Length; i++)
+            {
+                bool hasOpt = q.options != null && i < q.options.Length;
+                _courtChoiceButtons[i].gameObject.SetActive(hasOpt);
+                if (hasOpt)
+                {
+                    Text btnTxt = _courtChoiceButtons[i].GetComponentInChildren<Text>();
+                    if (btnTxt != null) btnTxt.text = q.options[i];
+                }
+            }
+            _courtChoicePanel.SetActive(true);
+        }
+
+        private void OnSelectFinalChoice(int selectedIndex)
+        {
+            if (!_isShowingFinalChoice || _isPlayingCutIn) return;
+
+            CrossExaminationRound round = _courtRounds[_currentRoundIndex];
+            FinalChoiceQuestion q = round.finalChoice;
+            if (q == null) return;
+
+            _isShowingFinalChoice = false;
+            _courtChoicePanel.SetActive(false);
+
+            if (selectedIndex == q.correctIndex)
+            {
+                _isPlayingCutIn = true;
+                SetCourtActionButtonsState(canExamine: false, allowRecordButton: false);
+                _sound.PlayObjection();
+                SwitchCourtCamera(CourtCameraAngle.DefenseBench);
+                SetReiEmotion(CharacterEmotion.Pointing);
+
+                if (_cutInCoroutine != null) StopCoroutine(_cutInCoroutine);
+                _cutInCoroutine = StartCoroutine(PlaySpikyCutInRoutine("burst_igiari", new Vector2(180f, 70f), () =>
+                {
+                    _isPlayingCutIn = false;
+                    _sound.PlayClearFanfare();
+                    SetWitnessEmotion(CharacterEmotion.Damage, withEffects: true);
+                    SetMioEmotion(CharacterEmotion.Smile);
+
+                    List<string> lines = new List<string>(q.correctDialogue);
+                    lines.Add($"裁判長：「{round.summaryPoint}」");
+                    PlayCourtConversation(lines.ToArray(), () => AdvanceAfterRoundCleared());
+                }));
+            }
+            else
+            {
+                _sound.PlayDamage();
+                TriggerFlashAndShake(0.35f, 18f);
+                bool retryRound = ApplyCourtPenaltyAndCheckGameOver();
+                SetWitnessEmotion(CharacterEmotion.Laugh, withEffects: false);
+                SetReiEmotion(CharacterEmotion.Sweat);
+
+                List<string> wrongLines = new List<string>(q.wrongDialogue);
+                if (retryRound)
+                {
+                    wrongLines.Add("裁判長：「静粛に！信頼ゲージが尽きたため、この尋問を最初からやり直したまえ！」");
+                    PlayCourtConversation(wrongLines.ToArray(), () =>
+                    {
+                        _playerTrustLife = MaxTrustLife;
+                        UpdateTrustLifeUI();
+                        StartCourtRound(_currentRoundIndex);
+                    });
+                }
+                else
+                {
+                    PlayCourtConversation(wrongLines.ToArray(), () =>
+                    {
+                        ShowFinalChoiceQuestion(round);
+                    });
+                }
+            }
+        }
+
+        private void AdvanceAfterRoundCleared()
+        {
+            if (_currentRoundIndex + 1 < _courtRounds.Count)
+            {
+                StartCourtRound(_currentRoundIndex + 1);
+            }
+            else
+            {
+                _sound.PlayClearFanfare();
+                SwitchPhase(GamePhase.Ending);
+            }
+        }
+
         private void OnClickPartnerHint()
         {
-            if (_isInCourtConversation || _isPlayingCutIn) return;
+            if (_isInCourtConversation || _isPlayingCutIn || _isShowingFinalChoice) return;
             _sound.PlayClick();
             CrossExaminationRound round = _courtRounds[_currentRoundIndex];
-            PlayCourtConversation(new string[] { round.partnerHint }, () =>
+            string hintText = GetCurrentRoundHint(round);
+            PlayCourtConversation(new string[] { hintText }, () =>
             {
                 EnterCrossExaminationState();
             });
