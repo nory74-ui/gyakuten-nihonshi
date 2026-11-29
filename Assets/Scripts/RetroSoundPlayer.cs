@@ -32,11 +32,13 @@ namespace AsukaHistoryCourt
         private AudioClip _warpClip;
         private AudioClip _clearFanfareClip;
 
+        private const string MutePrefKey = "Gyakuten_SoundMuted";
         private Dictionary<BgmTrack, AudioClip> _bgmClips = new Dictionary<BgmTrack, AudioClip>();
         private BgmTrack _currentTrack = BgmTrack.None;
         private bool _isBgmMuted = false;
 
         public bool IsBgmMuted => _isBgmMuted;
+        public bool IsMuted => _isBgmMuted;
 
         private AudioClip LoadAudioClip(string audioName)
         {
@@ -72,6 +74,11 @@ namespace AsukaHistoryCourt
             _bgmSource.playOnAwake = false;
             _bgmSource.loop = true;
             _bgmSource.volume = 0.40f;
+
+            // 保存されたミュート状態を復元
+            _isBgmMuted = PlayerPrefs.GetInt(MutePrefKey, 0) == 1;
+            _bgmSource.mute = _isBgmMuted;
+            _sfxSource.mute = _isBgmMuted;
 
             // 高品質効果音のロード（Resources/Audioから読み込み、なければシンセフォールバック）
             _blipClip = LoadAudioClip("se_blip") ?? CreateToneClip("Blip", 0.035f, 880f, 920f, false, 0.16f);
@@ -121,12 +128,44 @@ namespace AsukaHistoryCourt
 
         public bool ToggleBgmMute()
         {
+            return ToggleAllMute();
+        }
+
+        public bool ToggleAllMute()
+        {
             _isBgmMuted = !_isBgmMuted;
             if (_bgmSource != null)
             {
                 _bgmSource.mute = _isBgmMuted;
             }
+            if (_sfxSource != null)
+            {
+                _sfxSource.mute = _isBgmMuted;
+            }
+            PlayerPrefs.SetInt(MutePrefKey, _isBgmMuted ? 1 : 0);
+            PlayerPrefs.Save();
+
+            if (!_isBgmMuted)
+            {
+                EnsureBgmPlayingAfterUserGesture();
+            }
             return _isBgmMuted;
+        }
+
+        /// <summary>
+        /// WebGLブラウザの自動再生制限で起動直後のBGMが止まっていた場合、
+        /// 最初のクリック・タップ・キー入力時に確実に再生を再開する
+        /// </summary>
+        public void EnsureBgmPlayingAfterUserGesture()
+        {
+            if (_bgmSource == null || _isBgmMuted || _currentTrack == BgmTrack.None) return;
+            if (!_bgmSource.isPlaying && _bgmClips.TryGetValue(_currentTrack, out AudioClip clip) && clip != null)
+            {
+                _bgmSource.clip = clip;
+                _bgmSource.mute = false;
+                _bgmSource.volume = (_currentTrack == BgmTrack.Pursuit) ? 0.48f : 0.40f;
+                _bgmSource.Play();
+            }
         }
 
         public void PlayBlip()

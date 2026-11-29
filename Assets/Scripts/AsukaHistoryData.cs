@@ -516,8 +516,8 @@ namespace AsukaHistoryCourt
                 new LocationData
                 {
                     locationId = "loc_nara_toshodaiji",
-                    title = "④ 唐招提寺・鑑真の庵（754年〜）",
-                    eraYear = "西暦754年（鑑真来日・唐招提寺）",
+                    title = "④ 唐招提寺・鑑真の庵（759年〜）",
+                    eraYear = "西暦759年（鑑真が唐招提寺を創建）",
                     imageResourceName = "loc_itabuki",
                     bgTopColor = new Color(0.18f, 0.12f, 0.22f),
                     bgBottomColor = new Color(0.30f, 0.25f, 0.35f),
@@ -889,6 +889,31 @@ namespace AsukaHistoryCourt
                             },
                             rewardEvidenceId = "kenpo_17"
                         }
+                    },
+                    talkTopics = new List<TalkTopic>
+                    {
+                        new TalkTopic
+                        {
+                            topicId = "topic_asuka_shotoku",
+                            title = "聖徳太子の政治改革（冠位十二階・十七条の憲法）",
+                            dialogueLines = new string[]
+                            {
+                                "史堂 レイ：「聖徳太子は推古天皇の【摂政（せっしょう）】として、新しい国づくりを進めたんだね。」",
+                                "古文 ミオ：「そうだよ！603年の【冠位十二階】では、家柄ではなく『個人の能力や功績』で役人を登用したの。」",
+                                "古文 ミオ：「翌604年の【十七条の憲法】では『和を以て貴しとなす』と説いて、豪族の争いを抑え天皇中心の国を目指したんだよ！」"
+                            }
+                        },
+                        new TalkTopic
+                        {
+                            topicId = "topic_asuka_soga",
+                            title = "蘇我馬子と大豪族の権力について",
+                            dialogueLines = new string[]
+                            {
+                                "史堂 レイ：「蘇我馬子はもともと仏教を受け入れるのに積極的で、聖徳太子と協力して政治をしていたはずだよね。」",
+                                "古文 ミオ：「うん、でも蘇我氏の権力がどんどん強大になって、のちに馬子の子や孫（蝦夷・入鹿）の代に天皇をしのぐ勢いになったんだ。」",
+                                "史堂 レイ：「法廷で馬子が『全部蘇我氏の手柄だ』とウソをついても、正しい史料があれば必ず論破できるよ！」"
+                            }
+                        }
                     }
                 },
                 new LocationData
@@ -933,6 +958,31 @@ namespace AsukaHistoryCourt
                             },
                             rewardEvidenceId = "asuka_dynasty_chart"
                         }
+                    },
+                    talkTopics = new List<TalkTopic>
+                    {
+                        new TalkTopic
+                        {
+                            topicId = "topic_asuka_kenzuishi",
+                            title = "遣隋使と対等な外交（607年・小野妹子）",
+                            dialogueLines = new string[]
+                            {
+                                "史堂 レイ：「607年に聖徳太子が中国へ送った使節が【遣隋使（けんずいし）】で、代表が【小野妹子】だね！」",
+                                "古文 ミオ：「『日出づる処の天子、書を日没する処の天子に致す』という国書で、中国の皇帝と【対等な立場】の外交を目指したんだよ。」",
+                                "史堂 レイ：「命がけで海を渡って、中国の進んだ制度や文化を日本に持ち帰ったんだね！」"
+                            }
+                        },
+                        new TalkTopic
+                        {
+                            topicId = "topic_asuka_suito",
+                            title = "テスト頻出！『隋』と『唐』の区別に注意",
+                            dialogueLines = new string[]
+                            {
+                                "古文 ミオ：「レイくん、ここテストの超ひっかけポイントだよ！小野妹子が渡った607年の中国は【隋（ずい）】！」",
+                                "史堂 レイ：「『唐（とう）』が建国されたのは618年だから、聖徳太子の時代はまだ『唐』は存在しなかったんだね！」",
+                                "古文 ミオ：「遣唐使が始まったのは630年から。法廷でも『遣唐使』とすり替えてくるかもしれないから気をつけて！」"
+                            }
+                        }
                     }
                 },
                 new LocationData
@@ -961,6 +1011,30 @@ namespace AsukaHistoryCourt
                                 "史堂 レイ：「仏教を厚く敬った聖徳太子の情熱が今も生きているんだね！」"
                             },
                             rewardEvidenceId = "horyuji_blueprint"
+                        }
+                    },
+                    talkTopics = new List<TalkTopic>
+                    {
+                        new TalkTopic
+                        {
+                            topicId = "topic_asuka_culture",
+                            title = "法隆寺と飛鳥文化の特徴",
+                            dialogueLines = new string[]
+                            {
+                                "史堂 レイ：「法隆寺は聖徳太子が斑鳩に建てたお寺で、【現存する世界最古の木造建築】なんだよね！」",
+                                "古文 ミオ：「そう！この時期に栄えた日本最初の仏教文化を【飛鳥文化】というの。釈迦三尊像や百済観音像が有名だよ。」",
+                                "史堂 レイ：「柱のふくらみ（エンタシス）など、シルクロードを通ってギリシャやペルシャの影響まで伝わっているなんてロマンがあるね！」"
+                            }
+                        },
+                        new TalkTopic
+                        {
+                            topicId = "topic_asuka_buddhism",
+                            title = "聖徳太子と仏教の保護",
+                            dialogueLines = new string[]
+                            {
+                                "古文 ミオ：「十七条の憲法の第2条にも『篤く三宝（仏・法・僧）を敬え』とあるように、聖徳太子は仏教をとても大切にしたの。」",
+                                "史堂 レイ：「仏教の教えを通して人々の心をまとめ、平和な国をつくろうとしたんだね。」"
+                            }
                         }
                     }
                 },
@@ -1005,6 +1079,30 @@ namespace AsukaHistoryCourt
                                 "史堂 レイ：「豪族たちの勝手な土地支配を禁じ、国が直接人民を治めて口分田を与える仕組みの始まりだ！」"
                             },
                             rewardEvidenceId = "taika_edit"
+                        }
+                    },
+                    talkTopics = new List<TalkTopic>
+                    {
+                        new TalkTopic
+                        {
+                            topicId = "topic_asuka_isshi",
+                            title = "645年・乙巳の変（蘇我氏打倒）の真相",
+                            dialogueLines = new string[]
+                            {
+                                "史堂 レイ：「645年、この飛鳥板蓋宮で【中大兄皇子（のちの天智天皇）】と【中臣鎌足（のちの藤原鎌足）】が蘇我入鹿を倒したんだね。」",
+                                "古文 ミオ：「このクーデターを【乙巳の変（いっしのへん）】というよ！これをきっかけに【大化の改新】が始まったの。」"
+                            }
+                        },
+                        new TalkTopic
+                        {
+                            topicId = "topic_asuka_taika",
+                            title = "大化の改新と『公地公民』の意味",
+                            dialogueLines = new string[]
+                            {
+                                "古文 ミオ：「大化の改新で最も重要なキーワードは【公地公民（こうちこうみん）】だよ！」",
+                                "史堂 レイ：「豪族が自分のものにしていた土地（私地）と人民（私民）をやめさせて、すべて国（天皇）のものにしたんだね。」",
+                                "古文 ミオ：「さらに全国を国・郡に分けて、戸籍をつくり口分田を与える律令国家への土台が築かれたんだよ！」"
+                            }
                         }
                     }
                 }
@@ -1108,7 +1206,7 @@ namespace AsukaHistoryCourt
                             validEvidenceIds = new List<string> { "kenzuishi_letter" }
                         }
                     },
-                    partnerHint = "古文 ミオ：「レイくん！607年当時の中国は『唐』ではなく『隋（ずい）』だよ！2番目か3番目の証言に『遣隋使の国書』または『飛鳥・中国王朝の年表』を【つきつける】だ！」",
+                    partnerHint = "古文 ミオ：「レイくん！607年当時の中国は『唐』ではなく『隋（ずい）』だよ！1番目か2番目の証言に『遣隋使の国書』または『飛鳥・中国王朝の年表』を【つきつける】だ！」",
                     breakthroughDialogue = new string[]
                     {
                         "史堂 レイ：「異議あり！！その証言、史料と食い違っています！」",

@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -9,8 +10,8 @@ using UnityEngine.SceneManagement;
 namespace AsukaHistoryCourt.EditorTools
 {
     /// <summary>
-    /// Resources/Images 内のイラスト画像を自動的にUI用Spriteとして設定し、
-    /// Resources/Fonts 内の日本語フォントをビルド同梱可能なDynamic設定にするインポーター
+    /// Resources/Images 内のイラスト画像をUI用Sprite＋軽量Crunch圧縮として設定し、
+    /// Resources/Audio 内のBGM・SEをWebGL向けに軽量圧縮するインポーター
     /// </summary>
     public class AsukaIllustrationImporter : AssetPostprocessor
     {
@@ -23,6 +24,27 @@ namespace AsukaHistoryCourt.EditorTools
                 importer.spriteImportMode = SpriteImportMode.Single;
                 importer.mipmapEnabled = false;
                 importer.alphaIsTransparency = true;
+                importer.maxTextureSize = 2048;
+                importer.textureCompression = TextureImporterCompression.Compressed;
+                importer.crunchedCompression = true;
+                importer.compressionQuality = 75;
+            }
+        }
+
+        private void OnPreprocessAudio()
+        {
+            if (assetPath.Contains("Resources/Audio/"))
+            {
+                AudioImporter importer = (AudioImporter)assetImporter;
+                bool isBgm = Path.GetFileName(assetPath).StartsWith("bgm_");
+
+                importer.forceToMono = !isBgm;
+                AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+                settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                settings.quality = isBgm ? 0.35f : 0.45f;
+                settings.loadType = isBgm ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+                settings.sampleRateSetting = AudioSampleRateSetting.OptimizeSampleRate;
+                importer.defaultSampleSettings = settings;
             }
         }
     }
@@ -215,6 +237,57 @@ namespace AsukaHistoryCourt.EditorTools
             return scenePath;
         }
 
+        private static void OptimizeResourceImportSettingsIfNeeded()
+        {
+            string[] imgGuids = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Resources/Images" });
+            foreach (string guid in imgGuids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                TextureImporter ti = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (ti != null && (!ti.crunchedCompression || ti.compressionQuality != 75 || ti.textureCompression != TextureImporterCompression.Compressed))
+                {
+                    ti.textureType = TextureImporterType.Sprite;
+                    ti.spriteImportMode = SpriteImportMode.Single;
+                    ti.mipmapEnabled = false;
+                    ti.alphaIsTransparency = true;
+                    ti.maxTextureSize = 2048;
+                    ti.textureCompression = TextureImporterCompression.Compressed;
+                    ti.crunchedCompression = true;
+                    ti.compressionQuality = 75;
+                    ti.SaveAndReimport();
+                }
+            }
+
+            string[] audioGuids = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Resources/Audio" });
+            foreach (string guid in audioGuids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                AudioImporter ai = AssetImporter.GetAtPath(path) as AudioImporter;
+                if (ai != null)
+                {
+                    bool isBgm = Path.GetFileName(path).StartsWith("bgm_");
+                    float targetQuality = isBgm ? 0.35f : 0.45f;
+                    bool targetMono = !isBgm;
+                    AudioClipLoadType targetLoad = isBgm ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+                    AudioImporterSampleSettings cur = ai.defaultSampleSettings;
+
+                    if (ai.forceToMono != targetMono ||
+                        cur.compressionFormat != AudioCompressionFormat.Vorbis ||
+                        Mathf.Abs(cur.quality - targetQuality) > 0.01f ||
+                        cur.loadType != targetLoad)
+                    {
+                        ai.forceToMono = targetMono;
+                        cur.compressionFormat = AudioCompressionFormat.Vorbis;
+                        cur.quality = targetQuality;
+                        cur.loadType = targetLoad;
+                        cur.sampleRateSetting = AudioSampleRateSetting.OptimizeSampleRate;
+                        ai.defaultSampleSettings = cur;
+                        ai.SaveAndReimport();
+                    }
+                }
+            }
+        }
+
         private static void ExecuteBuild(BuildTarget target, string subFolder, string executableName, string label)
         {
             if (EditorApplication.isPlaying)
@@ -263,13 +336,23 @@ namespace AsukaHistoryCourt.EditorTools
 
             if (target == BuildTarget.WebGL)
             {
-                // どの無料公開サイト（GitHub Pages / itch.io / Netlify Drop）でもそのまま動くよう非圧縮に設定
-                PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
+                OptimizeResourceImportSettingsIfNeeded();
+
+                // GitHub Pages 等でもサーバー設定不要で軽量配信できるよう Gzip + Decompression Fallback を有効化
+                PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+                PlayerSettings.WebGL.decompressionFallback = true;
                 PlayerSettings.WebGL.template = "APPLICATION:Default";
+                PlayerSettings.stripEngineCode = true;
+                PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, ManagedStrippingLevel.Medium);
             }
 
             string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
             string buildFolder = Path.Combine(projectRoot, "Builds", subFolder);
+            if (target == BuildTarget.WebGL && Directory.Exists(buildFolder))
+            {
+                string oldBuildSub = Path.Combine(buildFolder, "Build");
+                if (Directory.Exists(oldBuildSub)) Directory.Delete(oldBuildSub, true);
+            }
             if (!Directory.Exists(buildFolder))
             {
                 Directory.CreateDirectory(buildFolder);
@@ -299,8 +382,14 @@ namespace AsukaHistoryCourt.EditorTools
                 if (target == BuildTarget.WebGL)
                 {
                     string docsFolder = Path.Combine(projectRoot, "docs");
+                    string docsBuildSub = Path.Combine(docsFolder, "Build");
+                    if (Directory.Exists(docsBuildSub))
+                    {
+                        Directory.Delete(docsBuildSub, true);
+                    }
                     SyncDirectory(buildFolder, docsFolder);
                     File.WriteAllText(Path.Combine(docsFolder, ".nojekyll"), "");
+                    PatchWebGlIndexHtmlForJapanese(Path.Combine(docsFolder, "index.html"));
                     Debug.Log($"[Build] Synced WebGL build to docs/ for GitHub Pages (.nojekyll created)");
                 }
 
@@ -353,6 +442,15 @@ namespace AsukaHistoryCourt.EditorTools
                 string subDirName = Path.GetFileName(subDir);
                 SyncDirectory(subDir, Path.Combine(targetDir, subDirName));
             }
+        }
+
+        private static void PatchWebGlIndexHtmlForJapanese(string indexPath)
+        {
+            if (!File.Exists(indexPath)) return;
+            string html = File.ReadAllText(indexPath);
+            html = html.Replace("<html lang=\"en-us\">", "<html lang=\"ja\">");
+            html = html.Replace("<title>Unity Web Player | 逆転日本史</title>", "<title>逆転日本史 〜飛鳥・奈良時代編〜</title>");
+            File.WriteAllText(indexPath, html);
         }
     }
 }

@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 
 namespace AsukaHistoryCourt
@@ -78,6 +79,9 @@ namespace AsukaHistoryCourt
         private Canvas _mainCanvas;
         private RectTransform _shakeContainer;
         private Image _flashOverlay;
+        private Button _globalMuteButton;
+        private Text _globalMuteButtonText;
+        private Image _globalMuteButtonFill;
 
         // 各パートのパネル
         private GameObject _titlePanel;
@@ -104,9 +108,13 @@ namespace AsukaHistoryCourt
         private Text _opBodyText;
         private Coroutine _opCoroutine;
         private Coroutine _opBgMotionCoroutine;
+        private Coroutine _opEyelidCoroutine;
+        private Coroutine _flashShakeCoroutine;
+        private Coroutine _cutInCoroutine;
         private bool _opAdvanceRequested = false;
         private bool _isTypingText = false;
         private bool _skipCurrentTyping = false;
+        private bool _isPlayingCutIn = false;
 
         // 探偵パート用UI
         private int _currentLocationIndex = 0;
@@ -136,6 +144,8 @@ namespace AsukaHistoryCourt
         private Image[] _penaltyBarSegments = new Image[MaxTrustLife];
         private Button _topLeftPressBtn;
         private Button _topRightPresentBtn;
+        private Button _topCourtRecordBtn;
+        private Button _topMioHintBtn;
         private RectTransform _courtBgRect;
         private GameObject _witnessStageGroup;
         private GameObject _defenseStageGroup;
@@ -156,6 +166,7 @@ namespace AsukaHistoryCourt
 
         // 法廷記録（史料ファイル）モーダル用UI
         private bool _isSelectingEvidenceToPresent = false;
+        private bool _isEvidenceGalleryMode = false;
         private string _selectedEvidenceId = "";
         private int _evidenceModalViewingEpisode = 1;
         private Button _evidenceTabEp1Btn;
@@ -224,10 +235,15 @@ namespace AsukaHistoryCourt
             {
                 for (int i = 0; i < _locationTabButtons.Count; i++)
                 {
-                    Text btnTxt = _locationTabButtons[i].GetComponentInChildren<Text>();
-                    if (btnTxt != null)
+                    bool hasLoc = _locations != null && i < _locations.Count;
+                    _locationTabButtons[i].gameObject.SetActive(hasLoc);
+                    if (hasLoc)
                     {
-                        btnTxt.text = GetLocationTabButtonLabel(_currentEpisodeNumber, i);
+                        Text btnTxt = _locationTabButtons[i].GetComponentInChildren<Text>();
+                        if (btnTxt != null)
+                        {
+                            btnTxt.text = GetLocationTabButtonLabel(i);
+                        }
                     }
                 }
             }
@@ -242,30 +258,14 @@ namespace AsukaHistoryCourt
             }
         }
 
-        private string GetLocationTabButtonLabel(int episodeNumber, int locIndex)
+        private string GetLocationTabButtonLabel(int locIndex)
         {
-            if (episodeNumber == 2)
+            if (_locations != null && locIndex >= 0 && locIndex < _locations.Count)
             {
-                switch (locIndex)
-                {
-                    case 0: return "① 平城京 朱雀大路（710年・元明天皇と律令の都）";
-                    case 1: return "② 東大寺 大仏殿（743年・聖武天皇の大仏造立）";
-                    case 2: return "③ 班田農民の村（743年・重税と墾田永年私財法）";
-                    case 3: return "④ 唐招提寺（759年・鑑真和上と天平文化）";
-                    default: return $"場所 {locIndex + 1}";
-                }
+                LocationData loc = _locations[locIndex];
+                return $"{loc.title} — {loc.eraYear}";
             }
-            else
-            {
-                switch (locIndex)
-                {
-                    case 0: return "① 飛鳥の朝廷（604年・聖徳太子の政治）";
-                    case 1: return "② 難波津の港（607年・小野妹子と遣隋使）";
-                    case 2: return "③ 斑鳩の法隆寺（607年・世界最古の木造建築）";
-                    case 3: return "④ 飛鳥板蓋宮（645年・大化の改新と公地公民）";
-                    default: return $"場所 {locIndex + 1}";
-                }
-            }
+            return $"場所 {locIndex + 1}";
         }
 
         private void Awake()
@@ -275,7 +275,180 @@ namespace AsukaHistoryCourt
             EnsureCameraAndEventSystem();
             BuildAllGameUI();
             UpdateEpisodeDynamicUI();
+            UpdateMuteButtonVisual();
             SwitchPhase(GamePhase.Title);
+        }
+
+        private void Update()
+        {
+            HandleBrowserAudioUnlock();
+            HandleKeyboardShortcuts();
+        }
+
+        private void HandleBrowserAudioUnlock()
+        {
+            if (_sound == null) return;
+
+            bool userInteracted = false;
+            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                userInteracted = true;
+            }
+            else if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)
+            {
+                userInteracted = true;
+            }
+            else if (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame)
+            {
+                userInteracted = true;
+            }
+
+            if (userInteracted)
+            {
+                _sound.EnsureBgmPlayingAfterUserGesture();
+            }
+        }
+
+        private void HandleKeyboardShortcuts()
+        {
+            Keyboard kb = Keyboard.current;
+            if (kb == null) return;
+
+            // Mキー：いつでも音ON/OFF（ミュート切替）
+            if (kb.mKey.wasPressedThisFrame)
+            {
+                OnToggleSoundMute();
+                return;
+            }
+
+            // Esc / Xキー：モーダルやサブメニューを閉じる
+            if (kb.escapeKey.wasPressedThisFrame || kb.xKey.wasPressedThisFrame)
+            {
+                if (_evidenceModalPanel != null && _evidenceModalPanel.activeSelf)
+                {
+                    _sound.PlayClick();
+                    _evidenceModalPanel.SetActive(false);
+                    return;
+                }
+                if (_episodeSelectModalPanel != null && _episodeSelectModalPanel.activeSelf)
+                {
+                    CloseEpisodeSelectModal();
+                    return;
+                }
+                if (currentPhase == GamePhase.Investigation)
+                {
+                    if (_invMoveOverlayPanel != null && _invMoveOverlayPanel.activeSelf)
+                    {
+                        _sound.PlayClick();
+                        _invMoveOverlayPanel.SetActive(false);
+                        _invHotspotContainer.gameObject.SetActive(true);
+                        return;
+                    }
+                    if (_invTalkOverlayPanel != null && _invTalkOverlayPanel.activeSelf)
+                    {
+                        _sound.PlayClick();
+                        _invTalkOverlayPanel.SetActive(false);
+                        _invHotspotContainer.gameObject.SetActive(true);
+                        return;
+                    }
+                }
+                return;
+            }
+
+            // モーダル表示中またはカットイン中は以降のショートカットを抑止
+            if ((_evidenceModalPanel != null && _evidenceModalPanel.activeSelf) ||
+                (_episodeSelectModalPanel != null && _episodeSelectModalPanel.activeSelf) ||
+                _isPlayingCutIn)
+            {
+                return;
+            }
+
+            // E / Tabキー：探偵・法廷パートで法廷記録を開く
+            if (kb.eKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)
+            {
+                if (currentPhase == GamePhase.Investigation)
+                {
+                    _sound.PlayClick();
+                    OpenEvidenceModal(false);
+                    return;
+                }
+                if (currentPhase == GamePhase.Court)
+                {
+                    _sound.PlayClick();
+                    OpenEvidenceModal(!_isInCourtConversation);
+                    return;
+                }
+            }
+
+            // Space / Enter / Zキー：セリフ送り・文字送りスキップ・証言送り
+            if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.zKey.wasPressedThisFrame)
+            {
+                switch (currentPhase)
+                {
+                    case GamePhase.Opening:
+                        OnClickAdvanceOpening();
+                        break;
+                    case GamePhase.Investigation:
+                        OnClickNextInvestigationDialogue();
+                        break;
+                    case GamePhase.Court:
+                        if (_isTypingText)
+                        {
+                            _skipCurrentTyping = true;
+                        }
+                        else if (_isInCourtConversation)
+                        {
+                            OnClickNextCourtConversationLine();
+                        }
+                        else
+                        {
+                            ChangeStatement(1);
+                        }
+                        break;
+                }
+                return;
+            }
+
+            // 法廷尋問中の操作（左右キーで証言移動、P/Qキーで「待った！」）
+            if (currentPhase == GamePhase.Court && !_isInCourtConversation)
+            {
+                if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame)
+                {
+                    ChangeStatement(-1);
+                }
+                else if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame)
+                {
+                    ChangeStatement(1);
+                }
+                else if (kb.pKey.wasPressedThisFrame || kb.qKey.wasPressedThisFrame)
+                {
+                    OnClickPressStatement();
+                }
+            }
+        }
+
+        private void OnToggleSoundMute()
+        {
+            if (_sound == null) return;
+            bool muted = _sound.ToggleAllMute();
+            if (!muted)
+            {
+                _sound.PlayClick();
+            }
+            UpdateMuteButtonVisual();
+        }
+
+        private void UpdateMuteButtonVisual()
+        {
+            if (_sound == null || _globalMuteButtonText == null) return;
+            bool muted = _sound.IsMuted;
+            _globalMuteButtonText.text = muted ? "🔇 消音" : "🔊 音ON";
+            if (_globalMuteButtonFill != null)
+            {
+                _globalMuteButtonFill.color = muted
+                    ? new Color(0.45f, 0.16f, 0.18f, 0.94f)
+                    : new Color(0.14f, 0.36f, 0.42f, 0.94f);
+            }
         }
 
         private void InitializeResources()
@@ -430,6 +603,26 @@ namespace AsukaHistoryCourt
             _cutInOverlayPanel = BuildCutInOverlay(_shakeContainer);
             _episodeSelectModalPanel = BuildEpisodeSelectModalPanel(_shakeContainer);
 
+            // 全画面共通・右上常設のサウンドON/OFF（ミュート）ボタン（Mキーでも切替可能）
+            _globalMuteButton = CreateAceCornerButton(
+                canvasObj.transform,
+                "GlobalMuteBtn",
+                "🔊 音ON",
+                new Color(0.14f, 0.36f, 0.42f, 0.94f),
+                Vector2.zero,
+                Vector2.zero,
+                22
+            );
+            SetAnchor(_globalMuteButton.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-68f, -38f), new Vector2(118f, 54f));
+            _globalMuteButtonText = _globalMuteButton.GetComponentInChildren<Text>();
+            if (_globalMuteButtonText != null)
+            {
+                _globalMuteButtonText.resizeTextMinSize = 18;
+                _globalMuteButtonText.resizeTextMaxSize = 22;
+            }
+            _globalMuteButtonFill = _globalMuteButton.transform.Find("InnerFill")?.GetComponent<Image>();
+            _globalMuteButton.onClick.AddListener(OnToggleSoundMute);
+
             RectTransform flashRect = CreatePanel(canvasObj.transform, "FlashOverlay", new Color(1f, 1f, 1f, 0f));
             SetStretch(flashRect);
             _flashOverlay = flashRect.GetComponent<Image>();
@@ -582,8 +775,7 @@ namespace AsukaHistoryCourt
             recordDirectBtn.onClick.AddListener(() =>
             {
                 _sound.PlayClick();
-                UnlockAllEvidences();
-                OpenEvidenceModal(false);
+                OpenEvidenceModal(false, isGalleryMode: true);
             });
 
             // 11. 最下部コピーライト表記
@@ -693,9 +885,9 @@ namespace AsukaHistoryCourt
             _opEpisodeTitleBanner = epBanner.gameObject;
             _opEpisodeTitleBanner.SetActive(false);
 
-            // 右上スキップボタン（大きく見やすい文字サイズ）
+            // 右上スキップボタン（ミュートボタンと重ならないよう左へ整列）
             Button skipBtn = CreateAceCornerButton(panel, "SkipOpBtn", "SKIP ▶▶", new Color(0.16f, 0.18f, 0.34f, 0.94f), Vector2.zero, Vector2.zero, 28);
-            SetAnchor(skipBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-135f, -54f), new Vector2(210f, 64f));
+            SetAnchor(skipBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-255f, -50f), new Vector2(210f, 62f));
             skipBtn.onClick.AddListener(() =>
             {
                 _sound.PlayClick();
@@ -742,7 +934,7 @@ namespace AsukaHistoryCourt
             _invStandingCharImage = standingCharRect.GetComponent<Image>();
             _invStandingCharImage.preserveAspect = true;
             _invStandingCharImage.raycastTarget = false;
-            Sprite mioSp = LoadIllustrationSprite("char_mio");
+            Sprite mioSp = LoadIllustrationSprite("char_mio_normal");
             if (mioSp != null) _invStandingCharImage.sprite = mioSp;
 
             // ホットスポット配置コンテナ
@@ -757,9 +949,9 @@ namespace AsukaHistoryCourt
             _invProgressText = CreateText(locPlate, "InvProgress", "史料 0/7", 28, FontStyle.Bold, new Color(1f, 0.92f, 0.45f), TextAnchor.MiddleRight);
             SetPadding(_invProgressText.rectTransform, 480f, 20f, 6f, 6f);
 
-            // 右上：『法廷パートへ進む』＆『法廷記録』アイコンボタン（文字サイズ拡大）
+            // 右上：『法廷パートへ進む』＆『法廷記録』アイコンボタン（ミュートボタンの左に整列）
             _invGoToCourtButton = CreateAceCornerButton(panel, "GoToCourtBtn", "⚖️ 法廷へ進む", new Color(0.75f, 0.12f, 0.15f, 0.95f), Vector2.zero, Vector2.zero, 28);
-            SetAnchor(_invGoToCourtButton.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-365f, -50f), new Vector2(320f, 68f));
+            SetAnchor(_invGoToCourtButton.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-495f, -50f), new Vector2(320f, 66f));
             _invGoToCourtButton.onClick.AddListener(() =>
             {
                 _sound.PlayClick();
@@ -768,7 +960,7 @@ namespace AsukaHistoryCourt
             });
 
             Button topRecordBtn = CreateAceCornerButton(panel, "InvRecordBtn", "📁 法廷記録", new Color(0.32f, 0.24f, 0.12f, 0.95f), Vector2.zero, Vector2.zero, 28);
-            SetAnchor(topRecordBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-105f, -50f), new Vector2(185f, 68f));
+            SetAnchor(topRecordBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-230f, -50f), new Vector2(185f, 66f));
             topRecordBtn.onClick.AddListener(() =>
             {
                 _sound.PlayClick();
@@ -787,7 +979,7 @@ namespace AsukaHistoryCourt
             for (int i = 0; i < 4; i++)
             {
                 int idx = i;
-                string label = GetLocationTabButtonLabel(_currentEpisodeNumber, i);
+                string label = GetLocationTabButtonLabel(i);
                 Button locBtn = CreateAceCornerButton(moveOverlay, "MoveLoc_" + i, label, new Color(0.18f, 0.24f, 0.46f, 0.96f), Vector2.zero, Vector2.zero, 27);
                 Text btnText = locBtn.GetComponentInChildren<Text>();
                 if (btnText != null)
@@ -901,7 +1093,7 @@ namespace AsukaHistoryCourt
             _witnessPortraitImage = witnessCharRt.GetComponent<Image>();
             _witnessPortraitImage.preserveAspect = true;
             _witnessPortraitImage.raycastTarget = false;
-            Sprite umakoSp = LoadIllustrationSprite("char_umako");
+            Sprite umakoSp = LoadIllustrationSprite("char_umako_normal");
             if (umakoSp != null) _witnessPortraitImage.sprite = umakoSp;
 
             _witnessEffectEmojiText = CreateText(witnessGroup, "WitnessEffectEmoji", "", 84, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
@@ -917,7 +1109,7 @@ namespace AsukaHistoryCourt
             _defensePortraitImage = defenseCharRt.GetComponent<Image>();
             _defensePortraitImage.preserveAspect = true;
             _defensePortraitImage.raycastTarget = false;
-            Sprite reiSp = LoadIllustrationSprite("char_rei");
+            Sprite reiSp = LoadIllustrationSprite("char_rei_normal");
             if (reiSp != null) _defensePortraitImage.sprite = reiSp;
 
             // --- カメラ③：助手席（古文 ミオ） ---
@@ -930,7 +1122,7 @@ namespace AsukaHistoryCourt
             _counselPortraitImage = counselCharRt.GetComponent<Image>();
             _counselPortraitImage.preserveAspect = true;
             _counselPortraitImage.raycastTarget = false;
-            Sprite mioSp = LoadIllustrationSprite("char_mio");
+            Sprite mioSp = LoadIllustrationSprite("char_mio_normal");
             if (mioSp != null) _counselPortraitImage.sprite = mioSp;
 
             // -----------------------------------------------------------------
@@ -951,7 +1143,7 @@ namespace AsukaHistoryCourt
             _topLeftPressBtn.onClick.AddListener(OnClickPressStatement);
 
             RectTransform gaugeFrame = CreateAceDialogueStyleBox(panel, "PenaltyGaugeFrame", new Color(0.06f, 0.08f, 0.14f, 0.90f));
-            SetAnchor(gaugeFrame, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(475f, -48f), new Vector2(260f, 56f));
+            SetAnchor(gaugeFrame, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(460f, -48f), new Vector2(245f, 56f));
             for (int i = 0; i < MaxTrustLife; i++)
             {
                 RectTransform seg = CreatePanel(gaugeFrame, "Seg_" + i, new Color(0.22f, 0.96f, 0.38f, 1f));
@@ -962,29 +1154,31 @@ namespace AsukaHistoryCourt
 
             // 中央上：尋問中の証言ドット表示（● ○ ○）
             RectTransform dotsBox = CreateAceDialogueStyleBox(panel, "StatementDotsBox", new Color(0.04f, 0.06f, 0.14f, 0.88f));
-            SetAnchor(dotsBox, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-20f, -48f), new Vector2(350f, 56f));
-            _statementIndexDotsText = CreateText(dotsBox, "DotsText", "証言  ● ○ ○", 29, FontStyle.Bold, new Color(0.35f, 1f, 0.50f), TextAnchor.MiddleCenter);
+            SetAnchor(dotsBox, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-125f, -48f), new Vector2(300f, 56f));
+            _statementIndexDotsText = CreateText(dotsBox, "DotsText", "証言  ● ○ ○", 28, FontStyle.Bold, new Color(0.35f, 1f, 0.50f), TextAnchor.MiddleCenter);
 
-            // 右上コーナー：『異議あり！（つきつける）』＋『法廷記録』＋『相談』
-            _topRightPresentBtn = CreateAceCornerButton(panel, "TopRightPresentBtn", "異議あり! (つきつける)", new Color(0.82f, 0.12f, 0.14f, 0.96f), Vector2.zero, Vector2.zero, 29);
-            SetAnchor(_topRightPresentBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-525f, -48f), new Vector2(340f, 66f));
+            // 右上コーナー：『異議あり！（つきつける）』＋『法廷記録』＋『相談』（右端ミュートボタンの左に整列）
+            _topRightPresentBtn = CreateAceCornerButton(panel, "TopRightPresentBtn", "異議あり! (つきつける)", new Color(0.82f, 0.12f, 0.14f, 0.96f), Vector2.zero, Vector2.zero, 28);
+            SetAnchor(_topRightPresentBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-655f, -48f), new Vector2(340f, 66f));
             _topRightPresentBtn.onClick.AddListener(() =>
             {
+                if (_isInCourtConversation || _isPlayingCutIn) return;
                 _sound.PlayClick();
                 OpenEvidenceModal(true);
             });
 
-            Button topRecordBtn = CreateAceCornerButton(panel, "TopCourtRecordBtn", "📁 法廷記録", new Color(0.32f, 0.22f, 0.12f, 0.95f), Vector2.zero, Vector2.zero, 28);
-            SetAnchor(topRecordBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-245f, -48f), new Vector2(190f, 66f));
-            topRecordBtn.onClick.AddListener(() =>
+            _topCourtRecordBtn = CreateAceCornerButton(panel, "TopCourtRecordBtn", "📁 法廷記録", new Color(0.32f, 0.22f, 0.12f, 0.95f), Vector2.zero, Vector2.zero, 27);
+            SetAnchor(_topCourtRecordBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-375f, -48f), new Vector2(190f, 66f));
+            _topCourtRecordBtn.onClick.AddListener(() =>
             {
+                if (_isPlayingCutIn) return;
                 _sound.PlayClick();
                 OpenEvidenceModal(!_isInCourtConversation);
             });
 
-            Button topHintBtn = CreateAceCornerButton(panel, "TopMioHintBtn", "💡 ミオ", new Color(0.16f, 0.36f, 0.46f, 0.95f), Vector2.zero, Vector2.zero, 28);
-            SetAnchor(topHintBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-75f, -48f), new Vector2(130f, 66f));
-            topHintBtn.onClick.AddListener(OnClickPartnerHint);
+            _topMioHintBtn = CreateAceCornerButton(panel, "TopMioHintBtn", "💡 ミオ", new Color(0.16f, 0.36f, 0.46f, 0.95f), Vector2.zero, Vector2.zero, 27);
+            SetAnchor(_topMioHintBtn.GetComponent<RectTransform>(), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-200f, -48f), new Vector2(130f, 66f));
+            _topMioHintBtn.onClick.AddListener(OnClickPartnerHint);
 
             // -----------------------------------------------------------------
             // 4. 逆転裁判 下部メッセージウィンドウ（参照画像1・3・4 完全再現！）
@@ -998,9 +1192,25 @@ namespace AsukaHistoryCourt
                 out _courtNextLineBtn,
                 out _courtWholeBoxNextBtn
             );
-            _courtNextLineBtn.onClick.AddListener(OnClickNextCourtConversationLine);
+            _courtNextLineBtn.onClick.AddListener(() =>
+            {
+                if (_isPlayingCutIn) return;
+                if (_isInCourtConversation)
+                {
+                    OnClickNextCourtConversationLine();
+                }
+                else if (_isTypingText)
+                {
+                    _skipCurrentTyping = true;
+                }
+                else
+                {
+                    ChangeStatement(1);
+                }
+            });
             _courtWholeBoxNextBtn.onClick.AddListener(() =>
             {
+                if (_isPlayingCutIn) return;
                 if (_isTypingText)
                 {
                     _skipCurrentTyping = true;
@@ -1037,6 +1247,7 @@ namespace AsukaHistoryCourt
             SetAnchor(botPresentBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(295f, 0f), new Vector2(220f, 54f));
             botPresentBtn.onClick.AddListener(() =>
             {
+                if (_isInCourtConversation || _isPlayingCutIn) return;
                 _sound.PlayClick();
                 OpenEvidenceModal(true);
             });
@@ -1156,8 +1367,8 @@ namespace AsukaHistoryCourt
                 bgArt.GetComponent<Image>().sprite = horyujiSp;
             }
 
-            _endingHeaderText = CreateText(panel, "EndingHeader", "🎊 完全勝訴！『逆転日本史』クリア！ 🎊", 44, FontStyle.Bold, new Color(1f, 0.90f, 0.38f), TextAnchor.MiddleCenter);
-            SetAnchor(_endingHeaderText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(1740f, 68f));
+            _endingHeaderText = CreateText(panel, "EndingHeader", "🎊 完全勝訴！『逆転日本史』クリア！ 🎊", 42, FontStyle.Bold, new Color(1f, 0.90f, 0.38f), TextAnchor.MiddleCenter);
+            SetAnchor(_endingHeaderText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(1600f, 68f));
 
             RectTransform summaryBox = CreateAceDialogueStyleBox(panel, "SummarySheetBox", new Color(0.04f, 0.06f, 0.14f, 0.94f));
             SetAnchor(summaryBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(1740f, 700f));
@@ -1183,8 +1394,7 @@ namespace AsukaHistoryCourt
             openFileBtn.onClick.AddListener(() =>
             {
                 _sound.PlayClick();
-                UnlockAllEvidences();
-                OpenEvidenceModal(false);
+                OpenEvidenceModal(false, isGalleryMode: true);
             });
 
             Button returnTitleBtn = CreateAceCornerButton(panel, "ReturnTitleBtn", "🏠 タイトル画面へ戻る", new Color(0.24f, 0.28f, 0.45f, 0.96f), Vector2.zero, Vector2.zero, 28);
@@ -1472,8 +1682,55 @@ namespace AsukaHistoryCourt
         // =====================================================================
         // フェーズ切り替え＆ゲーム進行ロジック
         // =====================================================================
+        private void StopAllEffectCoroutines()
+        {
+            if (_opEyelidCoroutine != null)
+            {
+                StopCoroutine(_opEyelidCoroutine);
+                _opEyelidCoroutine = null;
+            }
+            if (_flashShakeCoroutine != null)
+            {
+                StopCoroutine(_flashShakeCoroutine);
+                _flashShakeCoroutine = null;
+            }
+            if (_cutInCoroutine != null)
+            {
+                StopCoroutine(_cutInCoroutine);
+                _cutInCoroutine = null;
+            }
+            if (_typingCoroutine != null)
+            {
+                StopCoroutine(_typingCoroutine);
+                _typingCoroutine = null;
+            }
+            _isPlayingCutIn = false;
+            _isTypingText = false;
+            _skipCurrentTyping = false;
+
+            if (_opTopEyelidBar != null) _opTopEyelidBar.sizeDelta = Vector2.zero;
+            if (_opBottomEyelidBar != null) _opBottomEyelidBar.sizeDelta = Vector2.zero;
+            if (_flashOverlay != null) _flashOverlay.color = new Color(1f, 1f, 1f, 0f);
+            if (_shakeContainer != null) _shakeContainer.anchoredPosition = Vector2.zero;
+            if (_cutInOverlayPanel != null) _cutInOverlayPanel.SetActive(false);
+        }
+
+        private void TriggerEyelids(float targetHeight, float duration)
+        {
+            if (_opEyelidCoroutine != null) StopCoroutine(_opEyelidCoroutine);
+            _opEyelidCoroutine = StartCoroutine(AnimateEyelidsRoutine(targetHeight, duration));
+        }
+
+        private void TriggerFlashAndShake(float duration, float magnitude)
+        {
+            if (_flashShakeCoroutine != null) StopCoroutine(_flashShakeCoroutine);
+            _flashShakeCoroutine = StartCoroutine(FlashAndShakeRoutine(duration, magnitude));
+        }
+
         public void SwitchPhase(GamePhase nextPhase)
         {
+            StopAllEffectCoroutines();
+
             currentPhase = nextPhase;
             _titlePanel.SetActive(nextPhase == GamePhase.Title);
             _openingPanel.SetActive(nextPhase == GamePhase.Opening);
@@ -1552,6 +1809,7 @@ namespace AsukaHistoryCourt
 
         private void StartCourtDirectly()
         {
+            LoadEpisode(1);
             UnlockAllEvidences();
             StartCourtMode();
         }
@@ -1694,7 +1952,7 @@ namespace AsukaHistoryCourt
             );
 
             // だんだん眠くなってまぶたが少し重くなる演出
-            StartCoroutine(AnimateEyelidsRoutine(175f, 1.1f));
+            TriggerEyelids(175f, 1.1f);
             _opVisualArtText.text = "窓から差し込むポカポカ陽気……だんだんまぶたが重くなっていく……";
             _opCharRect.localRotation = Quaternion.Euler(0f, 0f, -3.5f);
             _opCharRect.anchoredPosition = new Vector2(0f, 430f);
@@ -1710,7 +1968,7 @@ namespace AsukaHistoryCourt
             _opCharRect.localRotation = Quaternion.Euler(0f, 0f, -8f);
             _opCharRect.anchoredPosition = new Vector2(0f, 380f);
             if (reiSweatSp != null) _opCharacterImage.sprite = reiSweatSp;
-            StartCoroutine(AnimateEyelidsRoutine(560f, 1.5f));
+            TriggerEyelids(560f, 1.5f);
 
             yield return PlayOpeningCutRoutine(
                 "レイ",
@@ -1722,7 +1980,7 @@ namespace AsukaHistoryCourt
             // 【Scene 2】まばゆい光と時空の渦（タイムスリップ演出！）
             // -----------------------------------------------------------------
             _sound.PlayEvidenceGet();
-            StartCoroutine(FlashAndShakeRoutine(0.45f, 20f));
+            TriggerFlashAndShake(0.45f, 20f);
             if (timewarpSp != null) _opIllustrationImage.sprite = timewarpSp;
             _opCharacterImage.gameObject.SetActive(false);
             _opCharRect.localRotation = Quaternion.identity;
@@ -1778,7 +2036,7 @@ namespace AsukaHistoryCourt
             // アニメの「ハッと目を覚ます（まぶたをパチパチ開ける）」演出
             yield return AnimateEyelidsRoutine(260f, 0.35f);
             yield return AnimateEyelidsRoutine(420f, 0.20f);
-            StartCoroutine(FlashAndShakeRoutine(0.30f, 14f));
+            TriggerFlashAndShake(0.30f, 14f);
             yield return AnimateEyelidsRoutine(0f, 0.45f);
 
             yield return PlayOpeningCutRoutine(
@@ -1798,7 +2056,7 @@ namespace AsukaHistoryCourt
 
             // 蘇我馬子が出現し、飛鳥時代の歴史改ざんを高笑い宣言！
             _sound.PlayDamage();
-            StartCoroutine(FlashAndShakeRoutine(0.45f, 24f));
+            TriggerFlashAndShake(0.45f, 24f);
             if (itabukiSp != null) _opIllustrationImage.sprite = itabukiSp;
             if (umakoLaughSp != null) _opCharacterImage.sprite = umakoLaughSp;
             _opEraYearText.text = "⚠️ 歴史改ざん警報：飛鳥時代（593年〜645年）";
@@ -1875,7 +2133,7 @@ namespace AsukaHistoryCourt
             );
 
             // Scene 2: 平城京到着（710年）
-            StartCoroutine(FlashAndShakeRoutine(0.4f, 15f));
+            TriggerFlashAndShake(0.4f, 15f);
             if (palaceSp != null) _opIllustrationImage.sprite = palaceSp;
             if (mioSmileSp != null) _opCharacterImage.sprite = mioSmileSp;
             _sound.PlayClearFanfare();
@@ -1941,9 +2199,8 @@ namespace AsukaHistoryCourt
                 StopCoroutine(_opBgMotionCoroutine);
                 _opBgMotionCoroutine = null;
             }
+            StopAllEffectCoroutines();
             if (_opEpisodeTitleBanner != null) _opEpisodeTitleBanner.SetActive(false);
-            if (_opTopEyelidBar != null) _opTopEyelidBar.sizeDelta = Vector2.zero;
-            if (_opBottomEyelidBar != null) _opBottomEyelidBar.sizeDelta = Vector2.zero;
 
             SwitchPhase(GamePhase.Investigation);
             SelectInvestigationLocation(0);
@@ -2014,21 +2271,31 @@ namespace AsukaHistoryCourt
                     ? new Color(0.10f, 0.38f, 0.26f, 0.95f)
                     : new Color(0.78f, 0.26f, 0.08f, 0.96f);
 
-                // カード同士が絶対に重ならず、右側のミオの立ち絵とも被らない座標を計算
+                // カード同士が絶対に重ならず、右側のミオ立ち絵（x >= +330）や下部コマンドバー（y <= -178）とも被らない座標を計算
                 Vector2 cardPos;
+                Vector2 cardSize = new Vector2(600f, 94f);
                 if (spotCount == 1)
                 {
                     cardPos = new Vector2(-260f, 150f);
                 }
-                else
+                else if (spotCount == 2)
                 {
-                    // 1枚目は左上寄り(y=225)、2枚目は中央下寄り(y=70)で縦に155px離す（カード高さ94pxなので61pxの隙間が空く）
-                    float xPos = -330f + (i * 150f);
+                    // 1枚目は左上寄り(y=225)、2枚目は中央寄り(y=70)で縦に155px離す
+                    float xPos = -330f + (i * 120f);
                     float yPos = 225f - (i * 155f);
                     cardPos = new Vector2(xPos, yPos);
                 }
+                else
+                {
+                    // 3個以上でも左〜中央エリア（x右端 <= +50、y下端 >= -100）に綺麗に収める
+                    cardSize = new Vector2(600f, 84f);
+                    float stepY = Mathf.Min(116f, 360f / Mathf.Max(1, spotCount - 1));
+                    float xPos = -330f + (i * 35f);
+                    float yPos = 270f - (i * stepY);
+                    cardPos = new Vector2(xPos, yPos);
+                }
 
-                Button spotBtn = CreateAceCornerButton(_invHotspotContainer, "Spot_" + capturedSpot.spotId, btnLabel, btnColor, cardPos, new Vector2(600f, 94f), 28);
+                Button spotBtn = CreateAceCornerButton(_invHotspotContainer, "Spot_" + capturedSpot.spotId, btnLabel, btnColor, cardPos, cardSize, 27);
                 spotBtn.onClick.AddListener(() => OnClickInvestigationSpot(capturedSpot));
             }
         }
@@ -2230,12 +2497,20 @@ namespace AsukaHistoryCourt
             });
         }
 
+        private void SetCourtActionButtonsState(bool canExamine, bool allowRecordButton)
+        {
+            if (_courtCrossExamArrows != null) _courtCrossExamArrows.SetActive(canExamine);
+            if (_topLeftPressBtn != null) _topLeftPressBtn.gameObject.SetActive(canExamine);
+            if (_topRightPresentBtn != null) _topRightPresentBtn.gameObject.SetActive(canExamine);
+            if (_topMioHintBtn != null) _topMioHintBtn.gameObject.SetActive(canExamine);
+            if (_topCourtRecordBtn != null) _topCourtRecordBtn.interactable = allowRecordButton;
+        }
+
         private void EnterCrossExaminationState()
         {
+            _isPlayingCutIn = false;
             _isInCourtConversation = false;
-            _courtCrossExamArrows.SetActive(true);
-            _topLeftPressBtn.gameObject.SetActive(true);
-            _topRightPresentBtn.gameObject.SetActive(true);
+            SetCourtActionButtonsState(canExamine: true, allowRecordButton: true);
             _sound.PlayBgm(RetroSoundPlayer.BgmTrack.CrossExamination);
             SetWitnessExpression("normal");
             SwitchCourtCamera(CourtCameraAngle.WitnessStand);
@@ -2271,7 +2546,7 @@ namespace AsukaHistoryCourt
 
         private void ChangeStatement(int delta)
         {
-            if (_isInCourtConversation) return;
+            if (_isInCourtConversation || _isPlayingCutIn) return;
             _sound.PlayClick();
             CrossExaminationRound round = _courtRounds[_currentRoundIndex];
             _currentStatementIndex = (_currentStatementIndex + delta + round.statements.Count) % round.statements.Count;
@@ -2280,7 +2555,10 @@ namespace AsukaHistoryCourt
 
         private void OnClickPressStatement()
         {
-            if (_isInCourtConversation) return;
+            if (_isInCourtConversation || _isPlayingCutIn) return;
+            _isPlayingCutIn = true;
+            _isInCourtConversation = true;
+            SetCourtActionButtonsState(canExamine: false, allowRecordButton: false);
             _sound.PlayHoldIt();
 
             CrossExaminationRound round = _courtRounds[_currentRoundIndex];
@@ -2290,8 +2568,10 @@ namespace AsukaHistoryCourt
             SwitchCourtCamera(CourtCameraAngle.DefenseBench);
             SetReiEmotion(CharacterEmotion.Pointing);
 
-            StartCoroutine(PlaySpikyCutInRoutine("burst_matta", new Vector2(220f, 80f), () =>
+            if (_cutInCoroutine != null) StopCoroutine(_cutInCoroutine);
+            _cutInCoroutine = StartCoroutine(PlaySpikyCutInRoutine("burst_matta", new Vector2(220f, 80f), () =>
             {
+                _isPlayingCutIn = false;
                 SetWitnessEmotion(CharacterEmotion.Sweat, withEffects: false);
                 PlayCourtConversation(stmt.pressReactionLines, () =>
                 {
@@ -2302,8 +2582,11 @@ namespace AsukaHistoryCourt
 
         private void OnConfirmPresentEvidence()
         {
-            if (string.IsNullOrEmpty(_selectedEvidenceId)) return;
+            if (_isPlayingCutIn || string.IsNullOrEmpty(_selectedEvidenceId)) return;
 
+            _isPlayingCutIn = true;
+            _isInCourtConversation = true;
+            SetCourtActionButtonsState(canExamine: false, allowRecordButton: false);
             _evidenceModalPanel.SetActive(false);
             _sound.StopBgm();
             _sound.PlayObjection();
@@ -2318,8 +2601,10 @@ namespace AsukaHistoryCourt
             SwitchCourtCamera(CourtCameraAngle.DefenseBench);
             SetReiEmotion(CharacterEmotion.Pointing);
 
-            StartCoroutine(PlaySpikyCutInRoutine("burst_igiari", new Vector2(180f, 70f), () =>
+            if (_cutInCoroutine != null) StopCoroutine(_cutInCoroutine);
+            _cutInCoroutine = StartCoroutine(PlaySpikyCutInRoutine("burst_igiari", new Vector2(180f, 70f), () =>
             {
+                _isPlayingCutIn = false;
                 if (isCorrect)
                 {
                     _sound.PlayClearFanfare();
@@ -2348,7 +2633,7 @@ namespace AsukaHistoryCourt
                 else
                 {
                     _sound.PlayDamage();
-                    StartCoroutine(FlashAndShakeRoutine(0.35f, 18f));
+                    TriggerFlashAndShake(0.35f, 18f);
                     _playerTrustLife = Mathf.Max(1, _playerTrustLife - 1);
                     UpdateTrustLifeUI();
 
@@ -2379,6 +2664,7 @@ namespace AsukaHistoryCourt
 
         private void OnClickPartnerHint()
         {
+            if (_isInCourtConversation || _isPlayingCutIn) return;
             _sound.PlayClick();
             CrossExaminationRound round = _courtRounds[_currentRoundIndex];
             PlayCourtConversation(new string[] { round.partnerHint }, () =>
@@ -2390,9 +2676,7 @@ namespace AsukaHistoryCourt
         private void PlayCourtConversation(string[] lines, Action onFinished)
         {
             _isInCourtConversation = true;
-            _courtCrossExamArrows.SetActive(false);
-            _topLeftPressBtn.gameObject.SetActive(false);
-            _topRightPresentBtn.gameObject.SetActive(false);
+            SetCourtActionButtonsState(canExamine: false, allowRecordButton: true);
 
             _courtDialogueQueue.Clear();
             foreach (string line in lines)
@@ -2506,7 +2790,7 @@ namespace AsukaHistoryCourt
                 _ => "char_rei_normal"
             };
             Sprite sp = LoadIllustrationSprite(res);
-            if (sp == null) sp = LoadIllustrationSprite("char_rei");
+            if (sp == null) sp = LoadIllustrationSprite("char_rei_normal");
             return sp;
         }
 
@@ -2520,7 +2804,7 @@ namespace AsukaHistoryCourt
                 _ => "char_mio_normal"
             };
             Sprite sp = LoadIllustrationSprite(res);
-            if (sp == null) sp = LoadIllustrationSprite("char_mio");
+            if (sp == null) sp = LoadIllustrationSprite("char_mio_normal");
             return sp;
         }
 
@@ -2547,7 +2831,7 @@ namespace AsukaHistoryCourt
                 _ => "char_umako_normal"
             };
             Sprite sp = LoadIllustrationSprite(res);
-            if (sp == null) sp = LoadIllustrationSprite("char_umako");
+            if (sp == null) sp = LoadIllustrationSprite("char_umako_normal");
             return sp;
         }
 
@@ -2586,7 +2870,7 @@ namespace AsukaHistoryCourt
                     _witnessPortraitImage.color = new Color(1f, 0.90f, 0.90f, 1f);
                     rt.localRotation = Quaternion.Euler(0, 0, -3.5f);
                     if (_witnessEffectEmojiText != null) _witnessEffectEmojiText.text = "💥💦";
-                    if (withEffects) StartCoroutine(FlashAndShakeRoutine(0.35f, 20f));
+                    if (withEffects) TriggerFlashAndShake(0.35f, 20f);
                 }
                 else if (emotion == CharacterEmotion.Sweat)
                 {
@@ -2788,12 +3072,13 @@ namespace AsukaHistoryCourt
             RefreshEvidenceModalUI();
         }
 
-        private void OpenEvidenceModal(bool isPresentMode)
+        private void OpenEvidenceModal(bool isPresentMode, bool isGalleryMode = false)
         {
             _isSelectingEvidenceToPresent = isPresentMode;
+            _isEvidenceGalleryMode = isGalleryMode && !isPresentMode;
             _evidenceModalPanel.SetActive(true);
 
-            // 法廷でのつきつける時は現在の話数に固定、図鑑閲覧時は現在の話数を初期値にする
+            // 図鑑モード以外は現在の話数に固定（未到達エピソードのネタバレを防止）
             _evidenceModalViewingEpisode = _currentEpisodeNumber;
 
             RefreshEvidenceModalUI();
@@ -2802,13 +3087,14 @@ namespace AsukaHistoryCourt
         private void RefreshEvidenceModalUI()
         {
             bool isPresent = _isSelectingEvidenceToPresent;
+            bool showEpisodeTabs = _isEvidenceGalleryMode && !isPresent;
 
-            // タブの表示/非表示（つきつける時は現在の話数に固定しタブ非表示、図鑑閲覧時は自由に切り替え可能）
-            if (_evidenceTabEp1Btn != null) _evidenceTabEp1Btn.gameObject.SetActive(!isPresent);
-            if (_evidenceTabEp2Btn != null) _evidenceTabEp2Btn.gameObject.SetActive(!isPresent);
+            // タブの表示/非表示（タイトル・エンディングからの図鑑閲覧時のみ切り替え可能）
+            if (_evidenceTabEp1Btn != null) _evidenceTabEp1Btn.gameObject.SetActive(showEpisodeTabs);
+            if (_evidenceTabEp2Btn != null) _evidenceTabEp2Btn.gameObject.SetActive(showEpisodeTabs);
 
             // タブの背景色を更新（選択中の時代をハイライト）
-            if (!isPresent)
+            if (showEpisodeTabs)
             {
                 Image tab1Img = _evidenceTabEp1Btn?.transform.Find("InnerFill")?.GetComponent<Image>();
                 Image tab2Img = _evidenceTabEp2Btn?.transform.Find("InnerFill")?.GetComponent<Image>();
@@ -2848,8 +3134,8 @@ namespace AsukaHistoryCourt
             for (int i = 0; i < list.Count; i++)
             {
                 EvidenceItem ev = list[i];
-                // つきつける時やゲームプレイ中はその話数かつ所持確認、図鑑モード時は全アンロック
-                bool isUnlocked = !isPresent || _collectedEvidenceIds.Contains(ev.id);
+                // 図鑑モード時は全アンロック、ゲームプレイ中（探偵・法廷）は所持済み史料のみ表示
+                bool isUnlocked = _isEvidenceGalleryMode || _collectedEvidenceIds.Contains(ev.id);
                 if (isUnlocked && string.IsNullOrEmpty(firstAvailableId))
                 {
                     firstAvailableId = ev.id;
@@ -3018,7 +3304,7 @@ namespace AsukaHistoryCourt
             _cutInBurstRect.anchoredPosition = burstOffset;
             _cutInOverlayPanel.SetActive(true);
 
-            StartCoroutine(FlashAndShakeRoutine(0.50f, 28f));
+            TriggerFlashAndShake(0.50f, 28f);
 
             float elapsed = 0f;
             float duration = 0.85f;
