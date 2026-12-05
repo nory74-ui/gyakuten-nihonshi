@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &78163358
+--- !u!1 &16164874
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,9 +127,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 78163361}
-  - component: {fileID: 78163360}
-  - component: {fileID: 78163359}
+  - component: {fileID: 16164877}
+  - component: {fileID: 16164876}
+  - component: {fileID: 16164875}
   m_Layer: 0
   m_Name: AsukaHistoryCourtSystem
   m_TagString: Untagged
@@ -137,38 +137,38 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &78163359
+--- !u!114 &16164875
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 78163358}
+  m_GameObject: {fileID: 16164874}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e93e6cb3814774c979718c0ee22bfed5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AsukaHistoryCourt.AsukaCourtGameManager
   currentPhase: 0
---- !u!114 &78163360
+--- !u!114 &16164876
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 78163358}
+  m_GameObject: {fileID: 16164874}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ed52acf386ee0479d91fd07480d6e40f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AsukaHistoryCourt.RetroSoundPlayer
---- !u!4 &78163361
+--- !u!4 &16164877
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 78163358}
+  m_GameObject: {fileID: 16164874}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -181,4 +181,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 78163361}
+  - {fileID: 16164877}

@@ -698,7 +698,7 @@ namespace AsukaHistoryCourt
             _globalMuteButtonText = _globalMuteButton.GetComponentInChildren<Text>();
             if (_globalMuteButtonText != null)
             {
-                _globalMuteButtonText.resizeTextMinSize = 18;
+                _globalMuteButtonText.resizeTextMinSize = 15;
                 _globalMuteButtonText.resizeTextMaxSize = 22;
             }
             _globalMuteButtonFill = _globalMuteButton.transform.Find("InnerFill")?.GetComponent<Image>();
@@ -774,7 +774,7 @@ namespace AsukaHistoryCourt
 
             // 6. 中央：サブタイトル帯（歴史学習×本格逆転法廷）
             RectTransform subBanner = CreateAceDialogueStyleBox(panel, "TitleSubBanner", new Color(0.08f, 0.06f, 0.22f, 0.94f));
-            SetAnchor(subBanner, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -16f), new Vector2(1060f, 58f));
+            SetAnchor(subBanner, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -16f), new Vector2(1100f, 58f));
             Text subText = CreateText(
                 subBanner,
                 "TitleSubText",
@@ -785,10 +785,11 @@ namespace AsukaHistoryCourt
                 TextAnchor.MiddleCenter
             );
             SetPadding(subText.rectTransform, 14f, 14f, 4f, 4f);
-            subText.horizontalOverflow = HorizontalWrapMode.Overflow;
-            subText.verticalOverflow = VerticalWrapMode.Overflow;
+            subText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            subText.verticalOverflow = VerticalWrapMode.Truncate;
+            subText.lineSpacing = 1.0f;
             subText.resizeTextForBestFit = true;
-            subText.resizeTextMinSize = 20;
+            subText.resizeTextMinSize = 18;
             subText.resizeTextMaxSize = 28;
 
             Outline subOutline = subText.gameObject.AddComponent<Outline>();
@@ -962,11 +963,19 @@ namespace AsukaHistoryCourt
 
             // 左上：アニメ場面・時代テロップボックス
             RectTransform eraBox = CreateAceDialogueStyleBox(panel, "OpEraBox", new Color(0.03f, 0.05f, 0.12f, 0.88f));
-            SetAnchor(eraBox, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(610f, -68f), new Vector2(1140f, 108f));
-            _opEraYearText = CreateText(eraBox, "OpEraYearText", "", 34, FontStyle.Bold, new Color(0.35f, 1f, 0.50f), TextAnchor.UpperLeft);
-            SetPadding(_opEraYearText.rectTransform, 26f, 26f, 12f, 52f);
-            _opVisualArtText = CreateText(eraBox, "OpVisualArtText", "", 27, FontStyle.Bold, new Color(1f, 0.94f, 0.72f), TextAnchor.LowerLeft);
-            SetPadding(_opVisualArtText.rectTransform, 26f, 26f, 54f, 12f);
+            SetAnchor(eraBox, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(610f, -72f), new Vector2(1140f, 120f));
+            _opEraYearText = CreateText(eraBox, "OpEraYearText", "", 30, FontStyle.Bold, new Color(0.35f, 1f, 0.50f), TextAnchor.MiddleLeft);
+            SetPadding(_opEraYearText.rectTransform, 24f, 24f, 8f, 60f);
+            _opEraYearText.lineSpacing = 1.0f;
+            _opEraYearText.resizeTextForBestFit = true;
+            _opEraYearText.resizeTextMinSize = 18;
+            _opEraYearText.resizeTextMaxSize = 30;
+            _opVisualArtText = CreateText(eraBox, "OpVisualArtText", "", 25, FontStyle.Bold, new Color(1f, 0.94f, 0.72f), TextAnchor.MiddleLeft);
+            SetPadding(_opVisualArtText.rectTransform, 24f, 24f, 62f, 8f);
+            _opVisualArtText.lineSpacing = 1.0f;
+            _opVisualArtText.resizeTextForBestFit = true;
+            _opVisualArtText.resizeTextMinSize = 16;
+            _opVisualArtText.resizeTextMaxSize = 25;
 
             // 下部：アニメ第1話・第2話サブタイトル・アイキャッチバナー（レイの顔に被らないようメッセージウィンドウ直上に配置）
             RectTransform epBanner = CreateAceDialogueStyleBox(panel, "OpEpisodeTitleBanner", new Color(0.06f, 0.05f, 0.20f, 0.96f));
@@ -1042,13 +1051,21 @@ namespace AsukaHistoryCourt
             _invHotspotContainer = CreatePanel(panel, "HotspotContainer", new Color(0, 0, 0, 0));
             SetStretch(_invHotspotContainer);
 
-            // 左上：現在地プレート＆入手史料数（文字サイズ拡大）
+            // 左上：現在地プレート＆入手史料数
             RectTransform locPlate = CreateAceDialogueStyleBox(panel, "InvLocationPlate", new Color(0.05f, 0.06f, 0.14f, 0.90f));
-            SetAnchor(locPlate, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(360f, -50f), new Vector2(680f, 72f));
-            _invLocationTitleText = CreateText(locPlate, "InvLocTitle", "① 飛鳥の朝廷（604年頃）", 29, FontStyle.Bold, new Color(0.40f, 1f, 0.55f), TextAnchor.MiddleLeft);
-            SetPadding(_invLocationTitleText.rectTransform, 20f, 175f, 6f, 6f);
+            SetAnchor(locPlate, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(400f, -50f), new Vector2(760f, 74f));
+            _invLocationTitleText = CreateText(locPlate, "InvLocTitle", "① 飛鳥の朝廷（604年頃）", 28, FontStyle.Bold, new Color(0.40f, 1f, 0.55f), TextAnchor.MiddleLeft);
+            SetPadding(_invLocationTitleText.rectTransform, 20f, 185f, 6f, 6f);
+            _invLocationTitleText.lineSpacing = 1.0f;
+            _invLocationTitleText.resizeTextForBestFit = true;
+            _invLocationTitleText.resizeTextMinSize = 18;
+            _invLocationTitleText.resizeTextMaxSize = 28;
             _invProgressText = CreateText(locPlate, "InvProgress", "史料 0/7", 28, FontStyle.Bold, new Color(1f, 0.92f, 0.45f), TextAnchor.MiddleRight);
-            SetPadding(_invProgressText.rectTransform, 480f, 20f, 6f, 6f);
+            SetPadding(_invProgressText.rectTransform, 575f, 20f, 6f, 6f);
+            _invProgressText.lineSpacing = 1.0f;
+            _invProgressText.resizeTextForBestFit = true;
+            _invProgressText.resizeTextMinSize = 18;
+            _invProgressText.resizeTextMaxSize = 28;
 
             // 右上：『法廷パートへ進む』＆『法廷記録』アイコンボタン（ミュートボタンの左に整列）
             _invGoToCourtButton = CreateAceCornerButton(panel, "GoToCourtBtn", "⚖️ 法廷へ進む", new Color(0.75f, 0.12f, 0.15f, 0.95f), Vector2.zero, Vector2.zero, 28);
@@ -1073,20 +1090,23 @@ namespace AsukaHistoryCourt
             SetAnchor(moveOverlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-140f, 130f), new Vector2(980f, 430f));
             _invMoveOverlayPanel = moveOverlay.gameObject;
 
-            CreateText(moveOverlay, "MoveHeader", "【 移動する場所を選択 】", 32, FontStyle.Bold, new Color(1f, 0.92f, 0.45f), TextAnchor.UpperCenter)
-                .rectTransform.anchoredPosition = new Vector2(0f, -16f);
+            Text moveHeader = CreateText(moveOverlay, "MoveHeader", "【 移動する場所を選択 】", 32, FontStyle.Bold, new Color(1f, 0.92f, 0.45f), TextAnchor.UpperCenter);
+            moveHeader.rectTransform.anchoredPosition = new Vector2(0f, -16f);
+            moveHeader.resizeTextForBestFit = true;
+            moveHeader.resizeTextMinSize = 22;
+            moveHeader.resizeTextMaxSize = 32;
 
             _locationTabButtons.Clear();
             for (int i = 0; i < 4; i++)
             {
                 int idx = i;
                 string label = GetLocationTabButtonLabel(i);
-                Button locBtn = CreateAceCornerButton(moveOverlay, "MoveLoc_" + i, label, new Color(0.18f, 0.24f, 0.46f, 0.96f), Vector2.zero, Vector2.zero, 27);
+                Button locBtn = CreateAceCornerButton(moveOverlay, "MoveLoc_" + i, label, new Color(0.18f, 0.24f, 0.46f, 0.96f), Vector2.zero, Vector2.zero, 26);
                 Text btnText = locBtn.GetComponentInChildren<Text>();
                 if (btnText != null)
                 {
-                    btnText.resizeTextMinSize = 16;
-                    btnText.resizeTextMaxSize = 27;
+                    btnText.resizeTextMinSize = 15;
+                    btnText.resizeTextMaxSize = 26;
                 }
                 float yOffset = 98f - (i * 78f);
                 SetAnchor(locBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, yOffset), new Vector2(880f, 66f));
@@ -1105,8 +1125,11 @@ namespace AsukaHistoryCourt
             SetAnchor(talkOverlay, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-140f, 130f), new Vector2(980f, 370f));
             _invTalkOverlayPanel = talkOverlay.gameObject;
 
-            CreateText(talkOverlay, "TalkHeader", "【 話す 】", 32, FontStyle.Bold, new Color(0.45f, 1f, 0.75f), TextAnchor.UpperCenter)
-                .rectTransform.anchoredPosition = new Vector2(0f, -16f);
+            Text talkHeader = CreateText(talkOverlay, "TalkHeader", "【 話す 】", 32, FontStyle.Bold, new Color(0.45f, 1f, 0.75f), TextAnchor.UpperCenter);
+            talkHeader.rectTransform.anchoredPosition = new Vector2(0f, -16f);
+            talkHeader.resizeTextForBestFit = true;
+            talkHeader.resizeTextMinSize = 22;
+            talkHeader.resizeTextMaxSize = 32;
 
             RectTransform talkList = CreatePanel(talkOverlay, "TalkListContainer", new Color(0, 0, 0, 0));
             SetStretch(talkList);
@@ -1257,6 +1280,11 @@ namespace AsukaHistoryCourt
             RectTransform dotsBox = CreateAceDialogueStyleBox(panel, "StatementDotsBox", new Color(0.04f, 0.06f, 0.14f, 0.88f));
             SetAnchor(dotsBox, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-125f, -48f), new Vector2(300f, 56f));
             _statementIndexDotsText = CreateText(dotsBox, "DotsText", "証言  ● ○ ○", 28, FontStyle.Bold, new Color(0.35f, 1f, 0.50f), TextAnchor.MiddleCenter);
+            SetPadding(_statementIndexDotsText.rectTransform, 12f, 12f, 4f, 4f);
+            _statementIndexDotsText.lineSpacing = 1.0f;
+            _statementIndexDotsText.resizeTextForBestFit = true;
+            _statementIndexDotsText.resizeTextMinSize = 18;
+            _statementIndexDotsText.resizeTextMaxSize = 28;
 
             // 右上コーナー：『異議あり！（つきつける）』＋『法廷記録』＋『相談』（右端ミュートボタンの左に整列）
             _topRightPresentBtn = CreateAceCornerButton(panel, "TopRightPresentBtn", "異議あり! (つきつける)", new Color(0.82f, 0.12f, 0.14f, 0.96f), Vector2.zero, Vector2.zero, 28);
@@ -1361,7 +1389,11 @@ namespace AsukaHistoryCourt
             _courtChoicePanel = choiceBox.gameObject;
 
             _courtChoiceHeaderText = CreateText(choiceBox, "ChoiceHeader", "⚡ 決定的な推理を選択せよ！（キー 1〜3 でも選択可）", 30, FontStyle.Bold, new Color(1f, 0.90f, 0.38f), TextAnchor.UpperCenter);
-            SetAnchor(_courtChoiceHeaderText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -28f), new Vector2(-40f, 48f));
+            SetAnchor(_courtChoiceHeaderText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -30f), new Vector2(-40f, 54f));
+            _courtChoiceHeaderText.lineSpacing = 1.0f;
+            _courtChoiceHeaderText.resizeTextForBestFit = true;
+            _courtChoiceHeaderText.resizeTextMinSize = 20;
+            _courtChoiceHeaderText.resizeTextMaxSize = 30;
 
             for (int i = 0; i < 3; i++)
             {
@@ -1414,23 +1446,24 @@ namespace AsukaHistoryCourt
                 speakerPlateImage.color = new Color(0.27f, 0.29f, 0.56f, 0.96f);
             }
 
-            speakerNameText = CreateText(namePlate, "SpeakerName", "レイ", 34, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
-            SetPadding(speakerNameText.rectTransform, 14f, 26f, 4f, 4f);
+            speakerNameText = CreateText(namePlate, "SpeakerName", "レイ", 32, FontStyle.Bold, Color.white, TextAnchor.MiddleCenter);
+            SetPadding(speakerNameText.rectTransform, 14f, 26f, 2f, 2f);
+            speakerNameText.lineSpacing = 1.0f;
             speakerNameText.resizeTextForBestFit = true;
-            speakerNameText.resizeTextMinSize = 28;
-            speakerNameText.resizeTextMaxSize = 34;
+            speakerNameText.resizeTextMinSize = 20;
+            speakerNameText.resizeTextMaxSize = 32;
             speakerNameText.verticalOverflow = VerticalWrapMode.Truncate;
 
-            // メインセリフテキスト：大判40px固定（最小でも36px以上）＆枠内で自然改行してくっきり表示！
-            bodyText = CreateText(mainBox, "DialogueBodyText", "", 40, FontStyle.Bold, Color.white, TextAnchor.UpperLeft);
-            SetPadding(bodyText.rectTransform, 36f, 52f, 22f, 18f);
-            bodyText.lineSpacing = 1.14f;
+            // メインセリフテキスト：大判38px（最小24pxまで自動調整）＆枠内で自然改行して見切れ防止！
+            bodyText = CreateText(mainBox, "DialogueBodyText", "", 38, FontStyle.Bold, Color.white, TextAnchor.UpperLeft);
+            SetPadding(bodyText.rectTransform, 36f, 52f, 18f, 14f);
+            bodyText.lineSpacing = 1.04f;
             bodyText.supportRichText = true;
             bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
             bodyText.verticalOverflow = VerticalWrapMode.Truncate;
             bodyText.resizeTextForBestFit = true;
-            bodyText.resizeTextMinSize = 36;
-            bodyText.resizeTextMaxSize = 40;
+            bodyText.resizeTextMinSize = 24;
+            bodyText.resizeTextMaxSize = 38;
 
             Shadow textShadow = bodyText.gameObject.AddComponent<Shadow>();
             textShadow.effectColor = new Color(0f, 0f, 0f, 0.95f);
@@ -1467,8 +1500,9 @@ namespace AsukaHistoryCourt
             SetPadding(txt.rectTransform, 10f, 10f, 4f, 4f);
             txt.horizontalOverflow = HorizontalWrapMode.Wrap;
             txt.verticalOverflow = VerticalWrapMode.Truncate;
+            txt.lineSpacing = 1.02f;
             txt.resizeTextForBestFit = true;
-            txt.resizeTextMinSize = Mathf.Max(16, fontSize - 4);
+            txt.resizeTextMinSize = Mathf.Max(14, fontSize - 10);
             txt.resizeTextMaxSize = fontSize;
             return btn;
         }
@@ -1489,22 +1523,26 @@ namespace AsukaHistoryCourt
                 bgArt.GetComponent<Image>().sprite = horyujiSp;
             }
 
-            _endingHeaderText = CreateText(panel, "EndingHeader", "🎊 完全勝訴！『逆転日本史』クリア！ 🎊", 42, FontStyle.Bold, new Color(1f, 0.90f, 0.38f), TextAnchor.MiddleCenter);
+            _endingHeaderText = CreateText(panel, "EndingHeader", "🎊 完全勝訴！『逆転日本史』クリア！ 🎊", 40, FontStyle.Bold, new Color(1f, 0.90f, 0.38f), TextAnchor.MiddleCenter);
             SetAnchor(_endingHeaderText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(1600f, 68f));
+            _endingHeaderText.lineSpacing = 1.0f;
+            _endingHeaderText.resizeTextForBestFit = true;
+            _endingHeaderText.resizeTextMinSize = 24;
+            _endingHeaderText.resizeTextMaxSize = 40;
 
             RectTransform summaryBox = CreateAceDialogueStyleBox(panel, "SummarySheetBox", new Color(0.04f, 0.06f, 0.14f, 0.94f));
-            SetAnchor(summaryBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(1740f, 700f));
+            SetAnchor(summaryBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 32f), new Vector2(1740f, 724f));
 
             _endingSummarySheetText = CreateText(summaryBox, "SummarySheetText", "", 24, FontStyle.Bold, new Color(0.95f, 1f, 0.92f), TextAnchor.UpperLeft);
             SetPadding(_endingSummarySheetText.rectTransform, 32f, 32f, 16f, 16f);
-            _endingSummarySheetText.lineSpacing = 1.08f;
+            _endingSummarySheetText.lineSpacing = 1.00f;
             _endingSummarySheetText.resizeTextForBestFit = true;
-            _endingSummarySheetText.resizeTextMinSize = 17;
+            _endingSummarySheetText.resizeTextMinSize = 14;
             _endingSummarySheetText.resizeTextMaxSize = 24;
 
             // 中央：『次の時代へタイムスリップ！』（第1話クリア時）
             _endingNextEraBtn = CreateAceCornerButton(panel, "NextEraBtn", "⚡ 次の時代へタイムスリップ！（第2話・奈良時代へ）", new Color(0.85f, 0.20f, 0.15f, 0.98f), Vector2.zero, Vector2.zero, 32);
-            SetAnchor(_endingNextEraBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 95f), new Vector2(860f, 76f));
+            SetAnchor(_endingNextEraBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 114f), new Vector2(860f, 72f));
             _endingNextEraBtn.onClick.AddListener(() =>
             {
                 _sound.PlayClick();
@@ -1512,7 +1550,7 @@ namespace AsukaHistoryCourt
             });
 
             Button openFileBtn = CreateAceCornerButton(panel, "ReviewEvidencesBtn", "📁 法廷記録を見返す", new Color(0.16f, 0.44f, 0.32f, 0.96f), Vector2.zero, Vector2.zero, 28);
-            SetAnchor(openFileBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-360f, 25f), new Vector2(420f, 54f));
+            SetAnchor(openFileBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-360f, 38f), new Vector2(420f, 54f));
             openFileBtn.onClick.AddListener(() =>
             {
                 _sound.PlayClick();
@@ -1520,7 +1558,7 @@ namespace AsukaHistoryCourt
             });
 
             Button returnTitleBtn = CreateAceCornerButton(panel, "ReturnTitleBtn", "🏠 タイトル画面へ戻る", new Color(0.24f, 0.28f, 0.45f, 0.96f), Vector2.zero, Vector2.zero, 28);
-            SetAnchor(returnTitleBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(360f, 25f), new Vector2(420f, 54f));
+            SetAnchor(returnTitleBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(360f, 38f), new Vector2(420f, 54f));
             returnTitleBtn.onClick.AddListener(() =>
             {
                 _sound.PlayClick();
@@ -1546,8 +1584,9 @@ namespace AsukaHistoryCourt
 
             _evidenceModalHeaderText = CreateText(headerBar, "ModalHeaderText", "📁 【 法廷記録 】重要史料ファイル", 30, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
             SetPadding(_evidenceModalHeaderText.rectTransform, 26f, 825f, 4f, 4f);
+            _evidenceModalHeaderText.lineSpacing = 1.0f;
             _evidenceModalHeaderText.resizeTextForBestFit = true;
-            _evidenceModalHeaderText.resizeTextMinSize = 20;
+            _evidenceModalHeaderText.resizeTextMinSize = 18;
             _evidenceModalHeaderText.resizeTextMaxSize = 30;
 
             // 右側タブ：第1話（飛鳥）・第2話（奈良）・第3話（平安）をいつでも切り替えて鑑賞可能！
@@ -1602,32 +1641,40 @@ namespace AsukaHistoryCourt
             _evidenceDetailIconText = CreateText(previewBox, "IconText", "👑", 42, FontStyle.Bold, Color.white, TextAnchor.LowerRight);
             SetAnchor(_evidenceDetailIconText.rectTransform, Vector2.zero, Vector2.one, new Vector2(-10f, 8f), new Vector2(-16f, -16f));
 
-            _evidenceDetailTitleText = CreateText(detailPanel, "DetailTitle", "史料を選択してください", 40, FontStyle.Bold, new Color(1f, 0.92f, 0.45f), TextAnchor.MiddleLeft);
-            SetAnchor(_evidenceDetailTitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(175f, -85f), new Vector2(-390f, 70f));
+            _evidenceDetailTitleText = CreateText(detailPanel, "DetailTitle", "史料を選択してください", 36, FontStyle.Bold, new Color(1f, 0.92f, 0.45f), TextAnchor.MiddleLeft);
+            SetAnchor(_evidenceDetailTitleText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(175f, -82f), new Vector2(-390f, 76f));
+            _evidenceDetailTitleText.lineSpacing = 1.0f;
+            _evidenceDetailTitleText.resizeTextForBestFit = true;
+            _evidenceDetailTitleText.resizeTextMinSize = 20;
+            _evidenceDetailTitleText.resizeTextMaxSize = 36;
 
-            _evidenceDetailSubText = CreateText(detailPanel, "DetailSub", "", 28, FontStyle.Bold, new Color(0.45f, 1f, 0.65f), TextAnchor.MiddleLeft);
-            SetAnchor(_evidenceDetailSubText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(175f, -150f), new Vector2(-390f, 50f));
+            _evidenceDetailSubText = CreateText(detailPanel, "DetailSub", "", 26, FontStyle.Bold, new Color(0.45f, 1f, 0.65f), TextAnchor.MiddleLeft);
+            SetAnchor(_evidenceDetailSubText.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(175f, -162f), new Vector2(-390f, 56f));
+            _evidenceDetailSubText.lineSpacing = 1.0f;
+            _evidenceDetailSubText.resizeTextForBestFit = true;
+            _evidenceDetailSubText.resizeTextMinSize = 16;
+            _evidenceDetailSubText.resizeTextMaxSize = 26;
 
-            _evidenceDetailDescText = CreateText(detailPanel, "DetailDesc", "", 34, FontStyle.Bold, Color.white, TextAnchor.UpperLeft);
-            SetAnchor(_evidenceDetailDescText.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, -5f), new Vector2(-80f, 270f));
-            _evidenceDetailDescText.lineSpacing = 1.16f;
+            _evidenceDetailDescText = CreateText(detailPanel, "DetailDesc", "", 32, FontStyle.Bold, Color.white, TextAnchor.UpperLeft);
+            SetAnchor(_evidenceDetailDescText.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0f, 18f), new Vector2(-80f, 296f));
+            _evidenceDetailDescText.lineSpacing = 1.04f;
             _evidenceDetailDescText.horizontalOverflow = HorizontalWrapMode.Wrap;
             _evidenceDetailDescText.resizeTextForBestFit = true;
-            _evidenceDetailDescText.resizeTextMinSize = 30;
-            _evidenceDetailDescText.resizeTextMaxSize = 34;
+            _evidenceDetailDescText.resizeTextMinSize = 18;
+            _evidenceDetailDescText.resizeTextMaxSize = 32;
 
             RectTransform examBox = CreateAceDialogueStyleBox(detailPanel, "ExamPointBox", new Color(0.18f, 0.12f, 0.04f, 0.98f));
-            SetAnchor(examBox, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 190f), new Vector2(940f, 128f));
-            _evidenceDetailExamText = CreateText(examBox, "ExamPointText", "", 30, FontStyle.Bold, new Color(1f, 0.90f, 0.38f), TextAnchor.MiddleCenter);
+            SetAnchor(examBox, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 188f), new Vector2(940f, 140f));
+            _evidenceDetailExamText = CreateText(examBox, "ExamPointText", "", 28, FontStyle.Bold, new Color(1f, 0.90f, 0.38f), TextAnchor.MiddleCenter);
             SetPadding(_evidenceDetailExamText.rectTransform, 20f, 20f, 10f, 10f);
-            _evidenceDetailExamText.lineSpacing = 1.14f;
+            _evidenceDetailExamText.lineSpacing = 1.02f;
             _evidenceDetailExamText.horizontalOverflow = HorizontalWrapMode.Wrap;
             _evidenceDetailExamText.resizeTextForBestFit = true;
-            _evidenceDetailExamText.resizeTextMinSize = 26;
-            _evidenceDetailExamText.resizeTextMaxSize = 30;
+            _evidenceDetailExamText.resizeTextMinSize = 16;
+            _evidenceDetailExamText.resizeTextMaxSize = 28;
 
             _presentEvidenceConfirmButton = CreateAceCornerButton(detailPanel, "PresentConfirmBtn", "👉 【 つきつける 】（異議あり！）", new Color(0.84f, 0.12f, 0.14f, 0.98f), Vector2.zero, Vector2.zero, 36);
-            SetAnchor(_presentEvidenceConfirmButton.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 65f), new Vector2(860f, 88f));
+            SetAnchor(_presentEvidenceConfirmButton.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 62f), new Vector2(860f, 84f));
             _presentEvidenceConfirmButton.onClick.AddListener(OnConfirmPresentEvidence);
 
             modalBg.gameObject.SetActive(false);
@@ -1650,6 +1697,10 @@ namespace AsukaHistoryCourt
 
             Text headerTxt = CreateText(headerBar, "ModalHeaderText", "📖 【 エピソード選択・時代の復習 】クリアした時代をいつでも再挑戦！", 34, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
             SetAnchor(headerTxt.rectTransform, new Vector2(0f, 0f), new Vector2(0.8f, 1f), new Vector2(35f, 0f), new Vector2(-35f, 0f));
+            headerTxt.lineSpacing = 1.0f;
+            headerTxt.resizeTextForBestFit = true;
+            headerTxt.resizeTextMinSize = 22;
+            headerTxt.resizeTextMaxSize = 34;
 
             Button closeBtn = CreateAceCornerButton(headerBar, "CloseModalBtn", "✖ 閉じる", new Color(0.22f, 0.14f, 0.20f, 0.96f), Vector2.zero, Vector2.zero, 28);
             SetAnchor(closeBtn.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-120f, 0f), new Vector2(180f, 58f));
@@ -1659,7 +1710,11 @@ namespace AsukaHistoryCourt
             });
 
             Text subDesc = CreateText(window, "SubDesc", "各時代の重要史料と法廷バトルを復習して、中学歴史の要点を完璧にマスターしよう！", 26, FontStyle.Normal, new Color(0.85f, 0.90f, 1f), TextAnchor.MiddleCenter);
-            SetAnchor(subDesc.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(1600f, 40f));
+            SetAnchor(subDesc.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(1600f, 46f));
+            subDesc.lineSpacing = 1.0f;
+            subDesc.resizeTextForBestFit = true;
+            subDesc.resizeTextMinSize = 18;
+            subDesc.resizeTextMaxSize = 26;
 
             // -----------------------------------------------------------------
             // 3カード横並び配置（window幅 1760px: 各幅 540px, 間隔 30px -> X = -570, 0, +570）
@@ -1676,19 +1731,21 @@ namespace AsukaHistoryCourt
             ep1Title.resizeTextMaxSize = 28;
 
             Text ep1Sub = CreateText(card1, "Ep1Sub", "604年〜645年頃（推古朝・聖徳太子・大化の改新）", 20, FontStyle.Normal, new Color(0.80f, 0.88f, 0.95f), TextAnchor.MiddleCenter);
-            SetAnchor(ep1Sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(510f, 38f));
+            SetAnchor(ep1Sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -92f), new Vector2(510f, 42f));
+            ep1Sub.lineSpacing = 1.0f;
             ep1Sub.resizeTextForBestFit = true;
-            ep1Sub.resizeTextMinSize = 15;
+            ep1Sub.resizeTextMinSize = 14;
             ep1Sub.resizeTextMaxSize = 20;
 
             Text ep1Badge = CreateText(card1, "Ep1Badge", "🔓 解放中（いつでも復習可能）", 22, FontStyle.Bold, new Color(0.35f, 0.95f, 0.45f), TextAnchor.MiddleCenter);
-            SetAnchor(ep1Badge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -132f), new Vector2(510f, 36f));
+            SetAnchor(ep1Badge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -136f), new Vector2(510f, 40f));
+            ep1Badge.lineSpacing = 1.0f;
             ep1Badge.resizeTextForBestFit = true;
-            ep1Badge.resizeTextMinSize = 16;
+            ep1Badge.resizeTextMinSize = 15;
             ep1Badge.resizeTextMaxSize = 22;
 
             RectTransform ep1PointsBox = CreatePanel(card1, "PointsBox1", new Color(0.04f, 0.08f, 0.16f, 0.85f));
-            SetAnchor(ep1PointsBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(496f, 320f));
+            SetAnchor(ep1PointsBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(496f, 340f));
             string ep1Text = "📝【歴史の重要学習ポイント】\n" +
                 "・聖徳太子の政治（冠位十二階・十七条の憲法）\n" +
                 "・小野妹子の遣隋使派遣と法隆寺（飛鳥文化）\n" +
@@ -1696,9 +1753,9 @@ namespace AsukaHistoryCourt
                 "・大豪族・蘇我馬子のウソを暴き、正しい歴史を取り戻せ！";
             Text ep1PointsTxt = CreateText(ep1PointsBox, "Ep1PointsTxt", ep1Text, 21, FontStyle.Normal, new Color(0.92f, 0.96f, 1f), TextAnchor.UpperLeft);
             SetPadding(ep1PointsTxt.rectTransform, 18f, 18f, 14f, 14f);
-            ep1PointsTxt.lineSpacing = 1.22f;
+            ep1PointsTxt.lineSpacing = 1.05f;
             ep1PointsTxt.resizeTextForBestFit = true;
-            ep1PointsTxt.resizeTextMinSize = 15;
+            ep1PointsTxt.resizeTextMinSize = 13;
             ep1PointsTxt.resizeTextMaxSize = 21;
 
             Button ep1PlayBtn = CreateAceCornerButton(card1, "Ep1PlayBtn", "🎬 最初からプレイ", new Color(0.82f, 0.18f, 0.15f, 0.98f), Vector2.zero, Vector2.zero, 22);
@@ -1734,19 +1791,21 @@ namespace AsukaHistoryCourt
             ep2Title.resizeTextMaxSize = 28;
 
             Text ep2Sub = CreateText(card2, "Ep2Sub", "710年〜752年頃（平城京・天平文化・大仏造立）", 20, FontStyle.Normal, new Color(0.80f, 0.88f, 0.95f), TextAnchor.MiddleCenter);
-            SetAnchor(ep2Sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(510f, 38f));
+            SetAnchor(ep2Sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -92f), new Vector2(510f, 42f));
+            ep2Sub.lineSpacing = 1.0f;
             ep2Sub.resizeTextForBestFit = true;
-            ep2Sub.resizeTextMinSize = 15;
+            ep2Sub.resizeTextMinSize = 14;
             ep2Sub.resizeTextMaxSize = 20;
 
             _ep2StatusBadge = CreateText(card2, "Ep2Badge", "🔒 未解放", 22, FontStyle.Bold, new Color(0.95f, 0.55f, 0.45f), TextAnchor.MiddleCenter);
-            SetAnchor(_ep2StatusBadge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -132f), new Vector2(510f, 36f));
+            SetAnchor(_ep2StatusBadge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -136f), new Vector2(510f, 40f));
+            _ep2StatusBadge.lineSpacing = 1.0f;
             _ep2StatusBadge.resizeTextForBestFit = true;
-            _ep2StatusBadge.resizeTextMinSize = 16;
+            _ep2StatusBadge.resizeTextMinSize = 15;
             _ep2StatusBadge.resizeTextMaxSize = 22;
 
             RectTransform ep2PointsBox = CreatePanel(card2, "PointsBox2", new Color(0.08f, 0.04f, 0.16f, 0.85f));
-            SetAnchor(ep2PointsBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(496f, 320f));
+            SetAnchor(ep2PointsBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(496f, 340f));
             string ep2Text = "📝【歴史の重要学習ポイント】\n" +
                 "・平城京遷都（710年・長安を手本）と大宝律令・和同開珎\n" +
                 "・農民の重税（租・庸・調・防人）と逃亡の真相\n" +
@@ -1754,9 +1813,9 @@ namespace AsukaHistoryCourt
                 "・聖武天皇の鎮護国家と大仏造立、行基・鑑真の活躍！";
             Text ep2PointsTxt = CreateText(ep2PointsBox, "Ep2PointsTxt", ep2Text, 21, FontStyle.Normal, new Color(0.92f, 0.96f, 1f), TextAnchor.UpperLeft);
             SetPadding(ep2PointsTxt.rectTransform, 18f, 18f, 14f, 14f);
-            ep2PointsTxt.lineSpacing = 1.22f;
+            ep2PointsTxt.lineSpacing = 1.05f;
             ep2PointsTxt.resizeTextForBestFit = true;
-            ep2PointsTxt.resizeTextMinSize = 15;
+            ep2PointsTxt.resizeTextMinSize = 13;
             ep2PointsTxt.resizeTextMaxSize = 21;
 
             _ep2PlayBtn = CreateAceCornerButton(card2, "Ep2PlayBtn", "🎬 最初からプレイ", new Color(0.82f, 0.18f, 0.15f, 0.98f), Vector2.zero, Vector2.zero, 22);
@@ -1806,19 +1865,21 @@ namespace AsukaHistoryCourt
             ep3Title.resizeTextMaxSize = 28;
 
             Text ep3Sub = CreateText(card3, "Ep3Sub", "794年〜1185年頃（平安京・国風文化・摂関政治〜院政）", 20, FontStyle.Normal, new Color(0.80f, 0.88f, 0.95f), TextAnchor.MiddleCenter);
-            SetAnchor(ep3Sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(510f, 38f));
+            SetAnchor(ep3Sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -92f), new Vector2(510f, 42f));
+            ep3Sub.lineSpacing = 1.0f;
             ep3Sub.resizeTextForBestFit = true;
-            ep3Sub.resizeTextMinSize = 15;
+            ep3Sub.resizeTextMinSize = 14;
             ep3Sub.resizeTextMaxSize = 20;
 
             _ep3StatusBadge = CreateText(card3, "Ep3Badge", "🔒 未解放", 22, FontStyle.Bold, new Color(0.95f, 0.55f, 0.45f), TextAnchor.MiddleCenter);
-            SetAnchor(_ep3StatusBadge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -132f), new Vector2(510f, 36f));
+            SetAnchor(_ep3StatusBadge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -136f), new Vector2(510f, 40f));
+            _ep3StatusBadge.lineSpacing = 1.0f;
             _ep3StatusBadge.resizeTextForBestFit = true;
-            _ep3StatusBadge.resizeTextMinSize = 16;
+            _ep3StatusBadge.resizeTextMinSize = 15;
             _ep3StatusBadge.resizeTextMaxSize = 22;
 
             RectTransform ep3PointsBox = CreatePanel(card3, "PointsBox3", new Color(0.10f, 0.04f, 0.14f, 0.85f));
-            SetAnchor(ep3PointsBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(496f, 320f));
+            SetAnchor(ep3PointsBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(496f, 340f));
             string ep3Text = "📝【歴史の重要学習ポイント】\n" +
                 "・平安京遷都（794年）と遣唐使廃止（894年・菅原道真）\n" +
                 "・国風文化（紫式部・清少納言・かな文字・平等院鳳凰堂）\n" +
@@ -1826,9 +1887,9 @@ namespace AsukaHistoryCourt
                 "・武士の台頭、白河上皇の院政、そして保元・平治の乱へ！";
             Text ep3PointsTxt = CreateText(ep3PointsBox, "Ep3PointsTxt", ep3Text, 21, FontStyle.Normal, new Color(0.92f, 0.96f, 1f), TextAnchor.UpperLeft);
             SetPadding(ep3PointsTxt.rectTransform, 18f, 18f, 14f, 14f);
-            ep3PointsTxt.lineSpacing = 1.22f;
+            ep3PointsTxt.lineSpacing = 1.05f;
             ep3PointsTxt.resizeTextForBestFit = true;
-            ep3PointsTxt.resizeTextMinSize = 15;
+            ep3PointsTxt.resizeTextMinSize = 13;
             ep3PointsTxt.resizeTextMaxSize = 21;
 
             _ep3PlayBtn = CreateAceCornerButton(card3, "Ep3PlayBtn", "🎬 最初からプレイ", new Color(0.82f, 0.18f, 0.15f, 0.98f), Vector2.zero, Vector2.zero, 22);
@@ -2594,7 +2655,7 @@ namespace AsukaHistoryCourt
             _invTalkOverlayPanel.SetActive(false);
             _invHotspotContainer.gameObject.SetActive(true);
 
-            _invLocationTitleText.text = $"{loc.title}（{loc.eraYear}）";
+            _invLocationTitleText.text = loc.title;
 
             Sprite locSprite = LoadIllustrationSpriteWithFallback(loc.imageResourceName);
             if (locSprite != null)
@@ -2649,7 +2710,7 @@ namespace AsukaHistoryCourt
 
                 // カード同士が絶対に重ならず、右側のミオ立ち絵（x >= +330）や下部コマンドバー（y <= -178）とも被らない座標を計算
                 Vector2 cardPos;
-                Vector2 cardSize = new Vector2(600f, 94f);
+                Vector2 cardSize = new Vector2(640f, 94f);
                 if (spotCount == 1)
                 {
                     cardPos = new Vector2(-260f, 150f);
@@ -2657,21 +2718,21 @@ namespace AsukaHistoryCourt
                 else if (spotCount == 2)
                 {
                     // 1枚目は左上寄り(y=225)、2枚目は中央寄り(y=70)で縦に155px離す
-                    float xPos = -330f + (i * 120f);
+                    float xPos = -310f + (i * 100f);
                     float yPos = 225f - (i * 155f);
                     cardPos = new Vector2(xPos, yPos);
                 }
                 else
                 {
-                    // 3個以上でも左〜中央エリア（x右端 <= +50、y下端 >= -100）に綺麗に収める
-                    cardSize = new Vector2(600f, 84f);
+                    // 3個以上でも左〜中央エリア（x右端 <= +60、y下端 >= -100）に綺麗に収める
+                    cardSize = new Vector2(640f, 84f);
                     float stepY = Mathf.Min(116f, 360f / Mathf.Max(1, spotCount - 1));
-                    float xPos = -330f + (i * 35f);
+                    float xPos = -310f + (i * 25f);
                     float yPos = 270f - (i * stepY);
                     cardPos = new Vector2(xPos, yPos);
                 }
 
-                Button spotBtn = CreateAceCornerButton(_invHotspotContainer, "Spot_" + capturedSpot.spotId, btnLabel, btnColor, cardPos, cardSize, 27);
+                Button spotBtn = CreateAceCornerButton(_invHotspotContainer, "Spot_" + capturedSpot.spotId, btnLabel, btnColor, cardPos, cardSize, 26);
                 spotBtn.onClick.AddListener(() => OnClickInvestigationSpot(capturedSpot));
             }
         }
@@ -3815,6 +3876,7 @@ namespace AsukaHistoryCourt
             _evidenceModalHeaderText.text = isPresent
                 ? $"👉 【 法廷記録 】矛盾を暴く『{eraTitle}の史料』を選んで【つきつける】！"
                 : $"📁 【 法廷記録 】{eraTitle}の重要史料ファイル（全{list.Count}種）";
+            SetPadding(_evidenceModalHeaderText.rectTransform, 26f, showEpisodeTabs ? 825f : 185f, 4f, 4f);
 
             _presentEvidenceConfirmButton.gameObject.SetActive(isPresent);
 
@@ -3856,7 +3918,7 @@ namespace AsukaHistoryCourt
                 Text itemBtnTxt = itemBtn.GetComponentInChildren<Text>();
                 if (itemBtnTxt != null)
                 {
-                    itemBtnTxt.resizeTextMinSize = Mathf.Max(15, itemFontSize - 6);
+                    itemBtnTxt.resizeTextMinSize = Mathf.Max(14, itemFontSize - 8);
                     itemBtnTxt.resizeTextMaxSize = itemFontSize;
                 }
 
@@ -3879,8 +3941,8 @@ namespace AsukaHistoryCourt
                 _evidenceDetailIconText.text = "🔍";
                 _evidenceDetailTitleText.text = "まだ史料を入手していません";
                 _evidenceDetailSubText.text = "探偵パートで『🔍調べる』ボタンを押して史料を集めよう！";
-                _evidenceDetailDescText.text = WrapTextForBox($"4箇所を調査すると、全部で{list.Count}つの重要歴史史料が法廷記録に登録されます。", 26);
-                _evidenceDetailExamText.text = WrapTextForBox("★ヒント：画面上のオレンジ色の『調べる』ボタンをタップしよう！", 28);
+                _evidenceDetailDescText.text = WrapTextForBox($"4箇所を調査すると、全部で{list.Count}つの重要歴史史料が法廷記録に登録されます。", 30);
+                _evidenceDetailExamText.text = WrapTextForBox("★ヒント：画面上のオレンジ色の『調べる』ボタンをタップしよう！", 32);
                 _presentEvidenceConfirmButton.interactable = false;
             }
         }
@@ -3901,8 +3963,8 @@ namespace AsukaHistoryCourt
             _evidenceDetailIconText.text = item.iconSymbol;
             _evidenceDetailTitleText.text = item.title;
             _evidenceDetailSubText.text = item.subtitle;
-            _evidenceDetailDescText.text = WrapTextForBox(item.description, 26);
-            _evidenceDetailExamText.text = WrapTextForBox(item.examPoint, 28);
+            _evidenceDetailDescText.text = WrapTextForBox(item.description, 30);
+            _evidenceDetailExamText.text = WrapTextForBox(item.examPoint, 32);
             _presentEvidenceConfirmButton.interactable = true;
         }
 
@@ -3984,7 +4046,7 @@ namespace AsukaHistoryCourt
         // =====================================================================
         private IEnumerator TypeTextRoutine(Text targetText, string fullText)
         {
-            string wrappedText = WrapTextForBox(fullText, 34);
+            string wrappedText = WrapTextForBox(fullText, 38);
             targetText.text = "";
             _isTypingText = true;
             _skipCurrentTyping = false;
