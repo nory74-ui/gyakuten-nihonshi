@@ -48,7 +48,7 @@ namespace AsukaHistoryCourt
         [Header("現在のゲーム状態")]
         public GamePhase currentPhase = GamePhase.Title;
 
-        // エピソード管理システム（第1話：飛鳥時代 / 第2話：奈良時代 / 第3話：平安時代）
+        // エピソード管理システム（第1話：飛鳥 / 第2話：奈良 / 第3話：平安 / 第4話：鎌倉）
         public const string ClearedEpisodePrefKey = "Gyakuten_ClearedEpisode";
         public const string HardModePrefKey = "Gyakuten_HardMode";
         private bool _isHardMode = false;
@@ -69,6 +69,10 @@ namespace AsukaHistoryCourt
         private Text _ep3StatusBadge;
         private Button _ep3PlayBtn;
         private Button _ep3CourtBtn;
+        private GameObject _ep4LockedMask;
+        private Text _ep4StatusBadge;
+        private Button _ep4PlayBtn;
+        private Button _ep4CourtBtn;
 
         // データベース
         private List<EvidenceItem> _allEvidences;
@@ -186,6 +190,7 @@ namespace AsukaHistoryCourt
         private Button _evidenceTabEp1Btn;
         private Button _evidenceTabEp2Btn;
         private Button _evidenceTabEp3Btn;
+        private Button _evidenceTabEp4Btn;
         private Transform _evidenceListContainer;
         private Text _evidenceModalHeaderText;
         private Image _evidenceDetailPreviewImage;
@@ -577,6 +582,9 @@ namespace AsukaHistoryCourt
             {
                 "loc_heian_palace" => "loc_asuka_palace",
                 "loc_byodoin" => "loc_horyuji",
+                "loc_kamakura_shrine" => "loc_heian_palace",
+                "loc_kamakura_temple" => "loc_horyuji",
+                "loc_hakata_genko" => "loc_naniwa_port",
                 _ => "loc_asuka_palace"
             };
             sp = LoadIllustrationSprite(fallbackName);
@@ -635,6 +643,14 @@ namespace AsukaHistoryCourt
             if (rawSpeaker.Contains("武士")) return "武士";
             if (rawSpeaker.Contains("将門")) return "平将門";
             if (rawSpeaker.Contains("純友")) return "藤原純友";
+            if (rawSpeaker.Contains("頼朝")) return "頼朝";
+            if (rawSpeaker.Contains("義経")) return "源義経";
+            if (rawSpeaker.Contains("政子")) return "北条政子";
+            if (rawSpeaker.Contains("後鳥羽")) return "後鳥羽上皇";
+            if (rawSpeaker.Contains("運慶")) return "運慶";
+            if (rawSpeaker.Contains("親鸞")) return "親鸞";
+            if (rawSpeaker.Contains("日蓮")) return "日蓮";
+            if (rawSpeaker.Contains("時宗")) return "北条時宗";
             if (rawSpeaker.Contains("白河") || rawSpeaker.Contains("上皇")) return "白河上皇";
             if (rawSpeaker.Contains("桓武")) return "桓武天皇";
             if (rawSpeaker.Contains("田村麻呂")) return "田村麻呂";
@@ -778,7 +794,7 @@ namespace AsukaHistoryCourt
             Text subText = CreateText(
                 subBanner,
                 "TitleSubText",
-                "⚖️ 古代の法廷で、歴史の真実を暴け！ 〜飛鳥・奈良・平安時代編〜 ⚖️",
+                "⚖️ 古代・中世の法廷で、歴史の真実を暴け！ 〜飛鳥・奈良・平安・鎌倉編〜 ⚖️",
                 28,
                 FontStyle.Bold,
                 new Color(1f, 0.90f, 0.42f),
@@ -816,7 +832,7 @@ namespace AsukaHistoryCourt
             Button epSelectBtn = CreateAceCornerButton(
                 panel,
                 "EpisodeSelectBtn",
-                "📖 エピソード選択（第1〜3話）",
+                "📖 エピソード選択（第1〜4話）",
                 new Color(0.12f, 0.48f, 0.38f, 0.96f),
                 new Vector2(0f, -190f),
                 new Vector2(500f, 74f),
@@ -1589,35 +1605,43 @@ namespace AsukaHistoryCourt
             _evidenceModalHeaderText.resizeTextMinSize = 18;
             _evidenceModalHeaderText.resizeTextMaxSize = 30;
 
-            // 右側タブ：第1話（飛鳥）・第2話（奈良）・第3話（平安）をいつでも切り替えて鑑賞可能！
+            // 右側タブ：第1話（飛鳥）・第2話（奈良）・第3話（平安）・第4話（鎌倉）をいつでも切り替えて鑑賞可能！
             // headerBar幅=1754px（右端基準）:
-            // Close(-90, w150 -> [-165,-15]), Ep3(-281, w200 -> [-381,-181]), Ep2(-493, w200 -> [-593,-393]), Ep1(-705, w200 -> [-805,-605])
-            _evidenceTabEp1Btn = CreateAceCornerButton(headerBar, "EvidenceTabEp1", "📜 第1話（飛鳥）", new Color(0.85f, 0.45f, 0.15f, 0.98f), Vector2.zero, Vector2.zero, 22);
-            SetAnchor(_evidenceTabEp1Btn.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-705f, 0f), new Vector2(200f, 56f));
+            // Close(-85, w140 -> [-155,-15]), Ep4(-257, w180), Ep3(-447, w180), Ep2(-637, w180), Ep1(-827, w180)
+            _evidenceTabEp1Btn = CreateAceCornerButton(headerBar, "EvidenceTabEp1", "📜 第1話（飛鳥）", new Color(0.85f, 0.45f, 0.15f, 0.98f), Vector2.zero, Vector2.zero, 20);
+            SetAnchor(_evidenceTabEp1Btn.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-827f, 0f), new Vector2(180f, 56f));
             _evidenceTabEp1Btn.onClick.AddListener(() =>
             {
                 _sound.PlayClick();
                 SwitchEvidenceModalEpisode(1);
             });
 
-            _evidenceTabEp2Btn = CreateAceCornerButton(headerBar, "EvidenceTabEp2", "🌸 第2話（奈良）", new Color(0.18f, 0.24f, 0.45f, 0.96f), Vector2.zero, Vector2.zero, 22);
-            SetAnchor(_evidenceTabEp2Btn.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-493f, 0f), new Vector2(200f, 56f));
+            _evidenceTabEp2Btn = CreateAceCornerButton(headerBar, "EvidenceTabEp2", "🌸 第2話（奈良）", new Color(0.18f, 0.24f, 0.45f, 0.96f), Vector2.zero, Vector2.zero, 20);
+            SetAnchor(_evidenceTabEp2Btn.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-637f, 0f), new Vector2(180f, 56f));
             _evidenceTabEp2Btn.onClick.AddListener(() =>
             {
                 _sound.PlayClick();
                 SwitchEvidenceModalEpisode(2);
             });
 
-            _evidenceTabEp3Btn = CreateAceCornerButton(headerBar, "EvidenceTabEp3", "🌙 第3話（平安）", new Color(0.18f, 0.24f, 0.45f, 0.96f), Vector2.zero, Vector2.zero, 22);
-            SetAnchor(_evidenceTabEp3Btn.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-281f, 0f), new Vector2(200f, 56f));
+            _evidenceTabEp3Btn = CreateAceCornerButton(headerBar, "EvidenceTabEp3", "🌙 第3話（平安）", new Color(0.18f, 0.24f, 0.45f, 0.96f), Vector2.zero, Vector2.zero, 20);
+            SetAnchor(_evidenceTabEp3Btn.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-447f, 0f), new Vector2(180f, 56f));
             _evidenceTabEp3Btn.onClick.AddListener(() =>
             {
                 _sound.PlayClick();
                 SwitchEvidenceModalEpisode(3);
             });
 
-            Button closeBtn = CreateAceCornerButton(headerBar, "CloseModalBtn", "✖ 戻る", new Color(0.22f, 0.14f, 0.20f, 0.96f), Vector2.zero, Vector2.zero, 26);
-            SetAnchor(closeBtn.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-90f, 0f), new Vector2(150f, 56f));
+            _evidenceTabEp4Btn = CreateAceCornerButton(headerBar, "EvidenceTabEp4", "⚔️ 第4話（鎌倉）", new Color(0.18f, 0.24f, 0.45f, 0.96f), Vector2.zero, Vector2.zero, 20);
+            SetAnchor(_evidenceTabEp4Btn.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-257f, 0f), new Vector2(180f, 56f));
+            _evidenceTabEp4Btn.onClick.AddListener(() =>
+            {
+                _sound.PlayClick();
+                SwitchEvidenceModalEpisode(4);
+            });
+
+            Button closeBtn = CreateAceCornerButton(headerBar, "CloseModalBtn", "✖ 戻る", new Color(0.22f, 0.14f, 0.20f, 0.96f), Vector2.zero, Vector2.zero, 25);
+            SetAnchor(closeBtn.GetComponent<RectTransform>(), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-85f, 0f), new Vector2(140f, 56f));
             closeBtn.onClick.AddListener(() =>
             {
                 _sound.PlayClick();
@@ -1717,49 +1741,50 @@ namespace AsukaHistoryCourt
             subDesc.resizeTextMaxSize = 26;
 
             // -----------------------------------------------------------------
-            // 3カード横並び配置（window幅 1760px: 各幅 540px, 間隔 30px -> X = -570, 0, +570）
+            // 4カード横並び配置（window幅 1760px: 各幅 410px, 間隔 20px -> X = -645, -215, +215, +645）
             // -----------------------------------------------------------------
 
-            // 左カード：第1話（飛鳥時代）
+            // カード1：第1話（飛鳥時代）
             RectTransform card1 = CreateAceDialogueStyleBox(window, "EpisodeCard1", new Color(0.08f, 0.14f, 0.26f, 0.95f));
-            SetAnchor(card1, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-570f, -45f), new Vector2(540f, 690f));
+            SetAnchor(card1, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-645f, -45f), new Vector2(410f, 690f));
 
-            Text ep1Title = CreateText(card1, "Ep1Title", "🌸 第1話：逆転の飛鳥時代", 28, FontStyle.Bold, new Color(1f, 0.90f, 0.40f), TextAnchor.MiddleCenter);
-            SetAnchor(ep1Title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(510f, 54f));
+            Text ep1Title = CreateText(card1, "Ep1Title", "🌸 第1話：逆転の飛鳥時代", 25, FontStyle.Bold, new Color(1f, 0.90f, 0.40f), TextAnchor.MiddleCenter);
+            SetAnchor(ep1Title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(386f, 54f));
+            ep1Title.lineSpacing = 1.0f;
             ep1Title.resizeTextForBestFit = true;
-            ep1Title.resizeTextMinSize = 20;
-            ep1Title.resizeTextMaxSize = 28;
+            ep1Title.resizeTextMinSize = 17;
+            ep1Title.resizeTextMaxSize = 25;
 
-            Text ep1Sub = CreateText(card1, "Ep1Sub", "604年〜645年頃（推古朝・聖徳太子・大化の改新）", 20, FontStyle.Normal, new Color(0.80f, 0.88f, 0.95f), TextAnchor.MiddleCenter);
-            SetAnchor(ep1Sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -92f), new Vector2(510f, 42f));
+            Text ep1Sub = CreateText(card1, "Ep1Sub", "604年〜645年頃（推古朝・聖徳太子・大化の改新）", 18, FontStyle.Normal, new Color(0.80f, 0.88f, 0.95f), TextAnchor.MiddleCenter);
+            SetAnchor(ep1Sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -92f), new Vector2(386f, 42f));
             ep1Sub.lineSpacing = 1.0f;
             ep1Sub.resizeTextForBestFit = true;
-            ep1Sub.resizeTextMinSize = 14;
-            ep1Sub.resizeTextMaxSize = 20;
+            ep1Sub.resizeTextMinSize = 13;
+            ep1Sub.resizeTextMaxSize = 18;
 
-            Text ep1Badge = CreateText(card1, "Ep1Badge", "🔓 解放中（いつでも復習可能）", 22, FontStyle.Bold, new Color(0.35f, 0.95f, 0.45f), TextAnchor.MiddleCenter);
-            SetAnchor(ep1Badge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -136f), new Vector2(510f, 40f));
+            Text ep1Badge = CreateText(card1, "Ep1Badge", "🔓 解放中（いつでも復習可能）", 20, FontStyle.Bold, new Color(0.35f, 0.95f, 0.45f), TextAnchor.MiddleCenter);
+            SetAnchor(ep1Badge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -136f), new Vector2(386f, 40f));
             ep1Badge.lineSpacing = 1.0f;
             ep1Badge.resizeTextForBestFit = true;
-            ep1Badge.resizeTextMinSize = 15;
-            ep1Badge.resizeTextMaxSize = 22;
+            ep1Badge.resizeTextMinSize = 14;
+            ep1Badge.resizeTextMaxSize = 20;
 
             RectTransform ep1PointsBox = CreatePanel(card1, "PointsBox1", new Color(0.04f, 0.08f, 0.16f, 0.85f));
-            SetAnchor(ep1PointsBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(496f, 340f));
+            SetAnchor(ep1PointsBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(378f, 340f));
             string ep1Text = "📝【歴史の重要学習ポイント】\n" +
                 "・聖徳太子の政治（冠位十二階・十七条の憲法）\n" +
                 "・小野妹子の遣隋使派遣と法隆寺（飛鳥文化）\n" +
                 "・中大兄皇子と中臣鎌足の大化の改新（公地公民）\n" +
                 "・大豪族・蘇我馬子のウソを暴き、正しい歴史を取り戻せ！";
-            Text ep1PointsTxt = CreateText(ep1PointsBox, "Ep1PointsTxt", ep1Text, 21, FontStyle.Normal, new Color(0.92f, 0.96f, 1f), TextAnchor.UpperLeft);
-            SetPadding(ep1PointsTxt.rectTransform, 18f, 18f, 14f, 14f);
+            Text ep1PointsTxt = CreateText(ep1PointsBox, "Ep1PointsTxt", ep1Text, 19, FontStyle.Normal, new Color(0.92f, 0.96f, 1f), TextAnchor.UpperLeft);
+            SetPadding(ep1PointsTxt.rectTransform, 14f, 14f, 12f, 12f);
             ep1PointsTxt.lineSpacing = 1.05f;
             ep1PointsTxt.resizeTextForBestFit = true;
-            ep1PointsTxt.resizeTextMinSize = 13;
-            ep1PointsTxt.resizeTextMaxSize = 21;
+            ep1PointsTxt.resizeTextMinSize = 12;
+            ep1PointsTxt.resizeTextMaxSize = 19;
 
-            Button ep1PlayBtn = CreateAceCornerButton(card1, "Ep1PlayBtn", "🎬 最初からプレイ", new Color(0.82f, 0.18f, 0.15f, 0.98f), Vector2.zero, Vector2.zero, 22);
-            SetAnchor(ep1PlayBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-130f, 64f), new Vector2(244f, 66f));
+            Button ep1PlayBtn = CreateAceCornerButton(card1, "Ep1PlayBtn", "🎬 最初から", new Color(0.82f, 0.18f, 0.15f, 0.98f), Vector2.zero, Vector2.zero, 20);
+            SetAnchor(ep1PlayBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-96f, 64f), new Vector2(182f, 66f));
             ep1PlayBtn.onClick.AddListener(() =>
             {
                 _sound.PlayClick();
@@ -1767,8 +1792,8 @@ namespace AsukaHistoryCourt
                 StartNewGameEpisode(1);
             });
 
-            Button ep1CourtBtn = CreateAceCornerButton(card1, "Ep1CourtBtn", "⚖️ 法廷へ直行", new Color(0.15f, 0.45f, 0.35f, 0.98f), Vector2.zero, Vector2.zero, 22);
-            SetAnchor(ep1CourtBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(130f, 64f), new Vector2(244f, 66f));
+            Button ep1CourtBtn = CreateAceCornerButton(card1, "Ep1CourtBtn", "⚖️ 法廷へ直行", new Color(0.15f, 0.45f, 0.35f, 0.98f), Vector2.zero, Vector2.zero, 20);
+            SetAnchor(ep1CourtBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(96f, 64f), new Vector2(182f, 66f));
             ep1CourtBtn.onClick.AddListener(() =>
             {
                 _sound.PlayClick();
@@ -1779,47 +1804,48 @@ namespace AsukaHistoryCourt
             });
 
             // -----------------------------------------------------------------
-            // 中央カード：第2話（奈良時代）
+            // カード2：第2話（奈良時代）
             // -----------------------------------------------------------------
             RectTransform card2 = CreateAceDialogueStyleBox(window, "EpisodeCard2", new Color(0.14f, 0.10f, 0.26f, 0.95f));
-            SetAnchor(card2, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -45f), new Vector2(540f, 690f));
+            SetAnchor(card2, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-215f, -45f), new Vector2(410f, 690f));
 
-            Text ep2Title = CreateText(card2, "Ep2Title", "🌸 第2話：咲くやこの花、逆転の奈良時代", 28, FontStyle.Bold, new Color(1f, 0.90f, 0.40f), TextAnchor.MiddleCenter);
-            SetAnchor(ep2Title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(510f, 54f));
+            Text ep2Title = CreateText(card2, "Ep2Title", "🌸 第2話：逆転の奈良時代", 25, FontStyle.Bold, new Color(1f, 0.90f, 0.40f), TextAnchor.MiddleCenter);
+            SetAnchor(ep2Title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(386f, 54f));
+            ep2Title.lineSpacing = 1.0f;
             ep2Title.resizeTextForBestFit = true;
-            ep2Title.resizeTextMinSize = 20;
-            ep2Title.resizeTextMaxSize = 28;
+            ep2Title.resizeTextMinSize = 17;
+            ep2Title.resizeTextMaxSize = 25;
 
-            Text ep2Sub = CreateText(card2, "Ep2Sub", "710年〜752年頃（平城京・天平文化・大仏造立）", 20, FontStyle.Normal, new Color(0.80f, 0.88f, 0.95f), TextAnchor.MiddleCenter);
-            SetAnchor(ep2Sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -92f), new Vector2(510f, 42f));
+            Text ep2Sub = CreateText(card2, "Ep2Sub", "710年〜752年頃（平城京・天平文化・大仏造立）", 18, FontStyle.Normal, new Color(0.80f, 0.88f, 0.95f), TextAnchor.MiddleCenter);
+            SetAnchor(ep2Sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -92f), new Vector2(386f, 42f));
             ep2Sub.lineSpacing = 1.0f;
             ep2Sub.resizeTextForBestFit = true;
-            ep2Sub.resizeTextMinSize = 14;
-            ep2Sub.resizeTextMaxSize = 20;
+            ep2Sub.resizeTextMinSize = 13;
+            ep2Sub.resizeTextMaxSize = 18;
 
-            _ep2StatusBadge = CreateText(card2, "Ep2Badge", "🔒 未解放", 22, FontStyle.Bold, new Color(0.95f, 0.55f, 0.45f), TextAnchor.MiddleCenter);
-            SetAnchor(_ep2StatusBadge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -136f), new Vector2(510f, 40f));
+            _ep2StatusBadge = CreateText(card2, "Ep2Badge", "🔒 未解放", 20, FontStyle.Bold, new Color(0.95f, 0.55f, 0.45f), TextAnchor.MiddleCenter);
+            SetAnchor(_ep2StatusBadge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -136f), new Vector2(386f, 40f));
             _ep2StatusBadge.lineSpacing = 1.0f;
             _ep2StatusBadge.resizeTextForBestFit = true;
-            _ep2StatusBadge.resizeTextMinSize = 15;
-            _ep2StatusBadge.resizeTextMaxSize = 22;
+            _ep2StatusBadge.resizeTextMinSize = 14;
+            _ep2StatusBadge.resizeTextMaxSize = 20;
 
             RectTransform ep2PointsBox = CreatePanel(card2, "PointsBox2", new Color(0.08f, 0.04f, 0.16f, 0.85f));
-            SetAnchor(ep2PointsBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(496f, 340f));
+            SetAnchor(ep2PointsBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(378f, 340f));
             string ep2Text = "📝【歴史の重要学習ポイント】\n" +
                 "・平城京遷都（710年・長安を手本）と大宝律令・和同開珎\n" +
                 "・農民の重税（租・庸・調・防人）と逃亡の真相\n" +
                 "・墾田永年私財法（743年）と荘園（私有地）の始まり\n" +
                 "・聖武天皇の鎮護国家と大仏造立、行基・鑑真の活躍！";
-            Text ep2PointsTxt = CreateText(ep2PointsBox, "Ep2PointsTxt", ep2Text, 21, FontStyle.Normal, new Color(0.92f, 0.96f, 1f), TextAnchor.UpperLeft);
-            SetPadding(ep2PointsTxt.rectTransform, 18f, 18f, 14f, 14f);
+            Text ep2PointsTxt = CreateText(ep2PointsBox, "Ep2PointsTxt", ep2Text, 19, FontStyle.Normal, new Color(0.92f, 0.96f, 1f), TextAnchor.UpperLeft);
+            SetPadding(ep2PointsTxt.rectTransform, 14f, 14f, 12f, 12f);
             ep2PointsTxt.lineSpacing = 1.05f;
             ep2PointsTxt.resizeTextForBestFit = true;
-            ep2PointsTxt.resizeTextMinSize = 13;
-            ep2PointsTxt.resizeTextMaxSize = 21;
+            ep2PointsTxt.resizeTextMinSize = 12;
+            ep2PointsTxt.resizeTextMaxSize = 19;
 
-            _ep2PlayBtn = CreateAceCornerButton(card2, "Ep2PlayBtn", "🎬 最初からプレイ", new Color(0.82f, 0.18f, 0.15f, 0.98f), Vector2.zero, Vector2.zero, 22);
-            SetAnchor(_ep2PlayBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-130f, 64f), new Vector2(244f, 66f));
+            _ep2PlayBtn = CreateAceCornerButton(card2, "Ep2PlayBtn", "🎬 最初から", new Color(0.82f, 0.18f, 0.15f, 0.98f), Vector2.zero, Vector2.zero, 20);
+            SetAnchor(_ep2PlayBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-96f, 64f), new Vector2(182f, 66f));
             _ep2PlayBtn.onClick.AddListener(() =>
             {
                 if (GetMaxClearedEpisode() < 1) return;
@@ -1828,8 +1854,8 @@ namespace AsukaHistoryCourt
                 StartNewGameEpisode(2);
             });
 
-            _ep2CourtBtn = CreateAceCornerButton(card2, "Ep2CourtBtn", "⚖️ 法廷へ直行", new Color(0.15f, 0.45f, 0.35f, 0.98f), Vector2.zero, Vector2.zero, 22);
-            SetAnchor(_ep2CourtBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(130f, 64f), new Vector2(244f, 66f));
+            _ep2CourtBtn = CreateAceCornerButton(card2, "Ep2CourtBtn", "⚖️ 法廷へ直行", new Color(0.15f, 0.45f, 0.35f, 0.98f), Vector2.zero, Vector2.zero, 20);
+            SetAnchor(_ep2CourtBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(96f, 64f), new Vector2(182f, 66f));
             _ep2CourtBtn.onClick.AddListener(() =>
             {
                 if (GetMaxClearedEpisode() < 1) return;
@@ -1845,55 +1871,56 @@ namespace AsukaHistoryCourt
             SetStretch(lockMask2);
             _ep2LockedMask = lockMask2.gameObject;
 
-            Text lockTxt2 = CreateText(lockMask2, "LockTxt2", "🔒\n【 第1話（飛鳥時代）を\nクリアすると解放！ 】\nまずは第1話をクリアして\n歴史を進めよう！", 26, FontStyle.Bold, new Color(1f, 0.85f, 0.45f), TextAnchor.MiddleCenter);
-            SetPadding(lockTxt2.rectTransform, 24f, 24f, 20f, 20f);
-            lockTxt2.lineSpacing = 1.3f;
+            Text lockTxt2 = CreateText(lockMask2, "LockTxt2", "🔒\n【 第1話（飛鳥時代）を\nクリアすると解放！ 】\nまずは第1話をクリアして\n歴史を進めよう！", 24, FontStyle.Bold, new Color(1f, 0.85f, 0.45f), TextAnchor.MiddleCenter);
+            SetPadding(lockTxt2.rectTransform, 18f, 18f, 20f, 20f);
+            lockTxt2.lineSpacing = 1.25f;
             lockTxt2.resizeTextForBestFit = true;
-            lockTxt2.resizeTextMinSize = 18;
-            lockTxt2.resizeTextMaxSize = 26;
+            lockTxt2.resizeTextMinSize = 16;
+            lockTxt2.resizeTextMaxSize = 24;
 
             // -----------------------------------------------------------------
-            // 右カード：第3話（平安時代）
+            // カード3：第3話（平安時代）
             // -----------------------------------------------------------------
             RectTransform card3 = CreateAceDialogueStyleBox(window, "EpisodeCard3", new Color(0.18f, 0.08f, 0.22f, 0.95f));
-            SetAnchor(card3, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(570f, -45f), new Vector2(540f, 690f));
+            SetAnchor(card3, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(215f, -45f), new Vector2(410f, 690f));
 
-            Text ep3Title = CreateText(card3, "Ep3Title", "🌙 第3話：望月の夜、逆転の平安時代", 28, FontStyle.Bold, new Color(1f, 0.90f, 0.40f), TextAnchor.MiddleCenter);
-            SetAnchor(ep3Title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(510f, 54f));
+            Text ep3Title = CreateText(card3, "Ep3Title", "🌙 第3話：逆転の平安時代", 25, FontStyle.Bold, new Color(1f, 0.90f, 0.40f), TextAnchor.MiddleCenter);
+            SetAnchor(ep3Title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(386f, 54f));
+            ep3Title.lineSpacing = 1.0f;
             ep3Title.resizeTextForBestFit = true;
-            ep3Title.resizeTextMinSize = 20;
-            ep3Title.resizeTextMaxSize = 28;
+            ep3Title.resizeTextMinSize = 17;
+            ep3Title.resizeTextMaxSize = 25;
 
-            Text ep3Sub = CreateText(card3, "Ep3Sub", "794年〜1185年頃（平安京・国風文化・摂関政治〜院政）", 20, FontStyle.Normal, new Color(0.80f, 0.88f, 0.95f), TextAnchor.MiddleCenter);
-            SetAnchor(ep3Sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -92f), new Vector2(510f, 42f));
+            Text ep3Sub = CreateText(card3, "Ep3Sub", "794年〜1185年頃（平安京・国風文化・摂関政治〜院政）", 18, FontStyle.Normal, new Color(0.80f, 0.88f, 0.95f), TextAnchor.MiddleCenter);
+            SetAnchor(ep3Sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -92f), new Vector2(386f, 42f));
             ep3Sub.lineSpacing = 1.0f;
             ep3Sub.resizeTextForBestFit = true;
-            ep3Sub.resizeTextMinSize = 14;
-            ep3Sub.resizeTextMaxSize = 20;
+            ep3Sub.resizeTextMinSize = 13;
+            ep3Sub.resizeTextMaxSize = 18;
 
-            _ep3StatusBadge = CreateText(card3, "Ep3Badge", "🔒 未解放", 22, FontStyle.Bold, new Color(0.95f, 0.55f, 0.45f), TextAnchor.MiddleCenter);
-            SetAnchor(_ep3StatusBadge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -136f), new Vector2(510f, 40f));
+            _ep3StatusBadge = CreateText(card3, "Ep3Badge", "🔒 未解放", 20, FontStyle.Bold, new Color(0.95f, 0.55f, 0.45f), TextAnchor.MiddleCenter);
+            SetAnchor(_ep3StatusBadge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -136f), new Vector2(386f, 40f));
             _ep3StatusBadge.lineSpacing = 1.0f;
             _ep3StatusBadge.resizeTextForBestFit = true;
-            _ep3StatusBadge.resizeTextMinSize = 15;
-            _ep3StatusBadge.resizeTextMaxSize = 22;
+            _ep3StatusBadge.resizeTextMinSize = 14;
+            _ep3StatusBadge.resizeTextMaxSize = 20;
 
             RectTransform ep3PointsBox = CreatePanel(card3, "PointsBox3", new Color(0.10f, 0.04f, 0.14f, 0.85f));
-            SetAnchor(ep3PointsBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(496f, 340f));
+            SetAnchor(ep3PointsBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(378f, 340f));
             string ep3Text = "📝【歴史の重要学習ポイント】\n" +
                 "・平安京遷都（794年）と遣唐使廃止（894年・菅原道真）\n" +
                 "・国風文化（紫式部・清少納言・かな文字・平等院鳳凰堂）\n" +
                 "・藤原道長の摂関政治と、陰陽師・安倍晴明が見抜く時代の変化\n" +
                 "・武士の台頭、白河上皇の院政、そして保元・平治の乱へ！";
-            Text ep3PointsTxt = CreateText(ep3PointsBox, "Ep3PointsTxt", ep3Text, 21, FontStyle.Normal, new Color(0.92f, 0.96f, 1f), TextAnchor.UpperLeft);
-            SetPadding(ep3PointsTxt.rectTransform, 18f, 18f, 14f, 14f);
+            Text ep3PointsTxt = CreateText(ep3PointsBox, "Ep3PointsTxt", ep3Text, 19, FontStyle.Normal, new Color(0.92f, 0.96f, 1f), TextAnchor.UpperLeft);
+            SetPadding(ep3PointsTxt.rectTransform, 14f, 14f, 12f, 12f);
             ep3PointsTxt.lineSpacing = 1.05f;
             ep3PointsTxt.resizeTextForBestFit = true;
-            ep3PointsTxt.resizeTextMinSize = 13;
-            ep3PointsTxt.resizeTextMaxSize = 21;
+            ep3PointsTxt.resizeTextMinSize = 12;
+            ep3PointsTxt.resizeTextMaxSize = 19;
 
-            _ep3PlayBtn = CreateAceCornerButton(card3, "Ep3PlayBtn", "🎬 最初からプレイ", new Color(0.82f, 0.18f, 0.15f, 0.98f), Vector2.zero, Vector2.zero, 22);
-            SetAnchor(_ep3PlayBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-130f, 64f), new Vector2(244f, 66f));
+            _ep3PlayBtn = CreateAceCornerButton(card3, "Ep3PlayBtn", "🎬 最初から", new Color(0.82f, 0.18f, 0.15f, 0.98f), Vector2.zero, Vector2.zero, 20);
+            SetAnchor(_ep3PlayBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-96f, 64f), new Vector2(182f, 66f));
             _ep3PlayBtn.onClick.AddListener(() =>
             {
                 if (GetMaxClearedEpisode() < 2) return;
@@ -1902,8 +1929,8 @@ namespace AsukaHistoryCourt
                 StartNewGameEpisode(3);
             });
 
-            _ep3CourtBtn = CreateAceCornerButton(card3, "Ep3CourtBtn", "⚖️ 法廷へ直行", new Color(0.15f, 0.45f, 0.35f, 0.98f), Vector2.zero, Vector2.zero, 22);
-            SetAnchor(_ep3CourtBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(130f, 64f), new Vector2(244f, 66f));
+            _ep3CourtBtn = CreateAceCornerButton(card3, "Ep3CourtBtn", "⚖️ 法廷へ直行", new Color(0.15f, 0.45f, 0.35f, 0.98f), Vector2.zero, Vector2.zero, 20);
+            SetAnchor(_ep3CourtBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(96f, 64f), new Vector2(182f, 66f));
             _ep3CourtBtn.onClick.AddListener(() =>
             {
                 if (GetMaxClearedEpisode() < 2) return;
@@ -1919,12 +1946,87 @@ namespace AsukaHistoryCourt
             SetStretch(lockMask3);
             _ep3LockedMask = lockMask3.gameObject;
 
-            Text lockTxt3 = CreateText(lockMask3, "LockTxt3", "🔒\n【 第2話（奈良時代）を\nクリアすると解放！ 】\n第2話をクリアして\n平安時代へ進もう！", 26, FontStyle.Bold, new Color(1f, 0.85f, 0.45f), TextAnchor.MiddleCenter);
-            SetPadding(lockTxt3.rectTransform, 24f, 24f, 20f, 20f);
-            lockTxt3.lineSpacing = 1.3f;
+            Text lockTxt3 = CreateText(lockMask3, "LockTxt3", "🔒\n【 第2話（奈良時代）を\nクリアすると解放！ 】\n第2話をクリアして\n平安時代へ進もう！", 24, FontStyle.Bold, new Color(1f, 0.85f, 0.45f), TextAnchor.MiddleCenter);
+            SetPadding(lockTxt3.rectTransform, 18f, 18f, 20f, 20f);
+            lockTxt3.lineSpacing = 1.25f;
             lockTxt3.resizeTextForBestFit = true;
-            lockTxt3.resizeTextMinSize = 18;
-            lockTxt3.resizeTextMaxSize = 26;
+            lockTxt3.resizeTextMinSize = 16;
+            lockTxt3.resizeTextMaxSize = 24;
+
+            // -----------------------------------------------------------------
+            // カード4：第4話（鎌倉時代）
+            // -----------------------------------------------------------------
+            RectTransform card4 = CreateAceDialogueStyleBox(window, "EpisodeCard4", new Color(0.08f, 0.16f, 0.18f, 0.95f));
+            SetAnchor(card4, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(645f, -45f), new Vector2(410f, 690f));
+
+            Text ep4Title = CreateText(card4, "Ep4Title", "⚔️ 第4話：いざ鎌倉！逆転の鎌倉時代", 25, FontStyle.Bold, new Color(1f, 0.90f, 0.40f), TextAnchor.MiddleCenter);
+            SetAnchor(ep4Title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(386f, 54f));
+            ep4Title.lineSpacing = 1.0f;
+            ep4Title.resizeTextForBestFit = true;
+            ep4Title.resizeTextMinSize = 16;
+            ep4Title.resizeTextMaxSize = 25;
+
+            Text ep4Sub = CreateText(card4, "Ep4Sub", "1185年〜1333年（幕府成立・執権政治・元寇）", 18, FontStyle.Normal, new Color(0.80f, 0.88f, 0.95f), TextAnchor.MiddleCenter);
+            SetAnchor(ep4Sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -92f), new Vector2(386f, 42f));
+            ep4Sub.lineSpacing = 1.0f;
+            ep4Sub.resizeTextForBestFit = true;
+            ep4Sub.resizeTextMinSize = 13;
+            ep4Sub.resizeTextMaxSize = 18;
+
+            _ep4StatusBadge = CreateText(card4, "Ep4Badge", "🔒 未解放", 20, FontStyle.Bold, new Color(0.95f, 0.55f, 0.45f), TextAnchor.MiddleCenter);
+            SetAnchor(_ep4StatusBadge.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -136f), new Vector2(386f, 40f));
+            _ep4StatusBadge.lineSpacing = 1.0f;
+            _ep4StatusBadge.resizeTextForBestFit = true;
+            _ep4StatusBadge.resizeTextMinSize = 14;
+            _ep4StatusBadge.resizeTextMaxSize = 20;
+
+            RectTransform ep4PointsBox = CreatePanel(card4, "PointsBox4", new Color(0.04f, 0.08f, 0.10f, 0.85f));
+            SetAnchor(ep4PointsBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(378f, 340f));
+            string ep4Text = "📝【歴史の重要学習ポイント】\n" +
+                "・守護・地頭（1185）と征夷大将軍（1192）・封建制度\n" +
+                "・承久の乱（後鳥羽上皇 vs 北条政子）と御成敗式目\n" +
+                "・運慶の金剛力士像・親鸞・日蓮ら鎌倉新仏教と二毛作\n" +
+                "・北条時宗の元寇防塁、永仁の徳政令と幕府滅亡へ！";
+            Text ep4PointsTxt = CreateText(ep4PointsBox, "Ep4PointsTxt", ep4Text, 19, FontStyle.Normal, new Color(0.92f, 0.96f, 1f), TextAnchor.UpperLeft);
+            SetPadding(ep4PointsTxt.rectTransform, 14f, 14f, 12f, 12f);
+            ep4PointsTxt.lineSpacing = 1.05f;
+            ep4PointsTxt.resizeTextForBestFit = true;
+            ep4PointsTxt.resizeTextMinSize = 12;
+            ep4PointsTxt.resizeTextMaxSize = 19;
+
+            _ep4PlayBtn = CreateAceCornerButton(card4, "Ep4PlayBtn", "🎬 最初から", new Color(0.82f, 0.18f, 0.15f, 0.98f), Vector2.zero, Vector2.zero, 20);
+            SetAnchor(_ep4PlayBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-96f, 64f), new Vector2(182f, 66f));
+            _ep4PlayBtn.onClick.AddListener(() =>
+            {
+                if (GetMaxClearedEpisode() < 3) return;
+                _sound.PlayClick();
+                _episodeSelectModalPanel.SetActive(false);
+                StartNewGameEpisode(4);
+            });
+
+            _ep4CourtBtn = CreateAceCornerButton(card4, "Ep4CourtBtn", "⚖️ 法廷へ直行", new Color(0.15f, 0.45f, 0.35f, 0.98f), Vector2.zero, Vector2.zero, 20);
+            SetAnchor(_ep4CourtBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(96f, 64f), new Vector2(182f, 66f));
+            _ep4CourtBtn.onClick.AddListener(() =>
+            {
+                if (GetMaxClearedEpisode() < 3) return;
+                _sound.PlayClick();
+                _episodeSelectModalPanel.SetActive(false);
+                LoadEpisode(4);
+                UnlockAllEvidences();
+                StartCourtMode();
+            });
+
+            // 未解放時の半透明ロックオーバーレイ（第4話）
+            RectTransform lockMask4 = CreatePanel(card4, "Ep4LockedMask", new Color(0f, 0f, 0f, 0.82f));
+            SetStretch(lockMask4);
+            _ep4LockedMask = lockMask4.gameObject;
+
+            Text lockTxt4 = CreateText(lockMask4, "LockTxt4", "🔒\n【 第3話（平安時代）を\nクリアすると解放！ 】\n第3話をクリアして\n鎌倉時代へ進もう！", 24, FontStyle.Bold, new Color(1f, 0.85f, 0.45f), TextAnchor.MiddleCenter);
+            SetPadding(lockTxt4.rectTransform, 18f, 18f, 20f, 20f);
+            lockTxt4.lineSpacing = 1.25f;
+            lockTxt4.resizeTextForBestFit = true;
+            lockTxt4.resizeTextMinSize = 16;
+            lockTxt4.resizeTextMaxSize = 24;
 
             modalBg.gameObject.SetActive(false);
             return modalBg.gameObject;
@@ -1935,6 +2037,7 @@ namespace AsukaHistoryCourt
             int cleared = GetMaxClearedEpisode();
             bool ep2Unlocked = cleared >= 1;
             bool ep3Unlocked = cleared >= 2;
+            bool ep4Unlocked = cleared >= 3;
 
             if (_ep2LockedMask != null) _ep2LockedMask.SetActive(!ep2Unlocked);
             if (_ep2StatusBadge != null)
@@ -1953,6 +2056,15 @@ namespace AsukaHistoryCourt
             }
             if (_ep3PlayBtn != null) _ep3PlayBtn.interactable = ep3Unlocked;
             if (_ep3CourtBtn != null) _ep3CourtBtn.interactable = ep3Unlocked;
+
+            if (_ep4LockedMask != null) _ep4LockedMask.SetActive(!ep4Unlocked);
+            if (_ep4StatusBadge != null)
+            {
+                _ep4StatusBadge.text = ep4Unlocked ? "🔓 解放済み（いつでも復習可能）" : "🔒 未解放（第3話クリアで解放！）";
+                _ep4StatusBadge.color = ep4Unlocked ? new Color(0.35f, 0.95f, 0.45f) : new Color(0.95f, 0.55f, 0.45f);
+            }
+            if (_ep4PlayBtn != null) _ep4PlayBtn.interactable = ep4Unlocked;
+            if (_ep4CourtBtn != null) _ep4CourtBtn.interactable = ep4Unlocked;
 
             _episodeSelectModalPanel.SetActive(true);
         }
@@ -2096,11 +2208,23 @@ namespace AsukaHistoryCourt
                                 StartNewGameEpisode(3);
                             });
                         }
+                        else if (_currentEpisodeNumber == 3)
+                        {
+                            _endingNextEraBtn.gameObject.SetActive(true);
+                            Text btnTxt = _endingNextEraBtn.GetComponentInChildren<Text>();
+                            if (btnTxt != null) btnTxt.text = "⚡ 次の時代へタイムスリップ！（第4話・鎌倉時代へ）";
+                            _endingNextEraBtn.onClick.RemoveAllListeners();
+                            _endingNextEraBtn.onClick.AddListener(() =>
+                            {
+                                _sound.PlayClick();
+                                StartNewGameEpisode(4);
+                            });
+                        }
                         else
                         {
                             _endingNextEraBtn.gameObject.SetActive(true);
                             Text btnTxt = _endingNextEraBtn.GetComponentInChildren<Text>();
-                            if (btnTxt != null) btnTxt.text = "🎉 全3時代クリア！おめでとう！";
+                            if (btnTxt != null) btnTxt.text = "🎉 全4時代クリア！おめでとう！";
                             _endingNextEraBtn.onClick.RemoveAllListeners();
                             _endingNextEraBtn.onClick.AddListener(() =>
                             {
@@ -2194,7 +2318,11 @@ namespace AsukaHistoryCourt
                 {
                     sp = GetSeimeiSprite(emotion);
                 }
-                else if (speaker.Contains("道長") || speaker.Contains("仲麻呂") || speaker.Contains("藤原") || speaker.Contains("馬子") || speaker.Contains("蘇我"))
+                else if (speaker.Contains("義経") || speaker.Contains("政子") || speaker.Contains("後鳥羽") || speaker.Contains("運慶") || speaker.Contains("親鸞") || speaker.Contains("日蓮") || speaker.Contains("時宗"))
+                {
+                    sp = GetEpisode4GuestSprite(speaker, emotion);
+                }
+                else if (speaker.Contains("頼朝") || speaker.Contains("道長") || speaker.Contains("仲麻呂") || speaker.Contains("藤原") || speaker.Contains("馬子") || speaker.Contains("蘇我"))
                 {
                     sp = GetWitnessSprite(emotion);
                 }
@@ -2244,6 +2372,11 @@ namespace AsukaHistoryCourt
             if (_currentEpisodeNumber == 3)
             {
                 yield return PlayOpeningMovieEpisode3Routine();
+                yield break;
+            }
+            if (_currentEpisodeNumber == 4)
+            {
+                yield return PlayOpeningMovieEpisode4Routine();
                 yield break;
             }
             Sprite classroomSp = LoadIllustrationSprite("bg_op_classroom");
@@ -2624,6 +2757,100 @@ namespace AsukaHistoryCourt
             FinishOpeningAndStartInvestigation();
         }
 
+        private IEnumerator PlayOpeningMovieEpisode4Routine()
+        {
+            Sprite timewarpSp = LoadIllustrationSprite("bg_op_timewarp");
+            Sprite kamakuraShrineSp = LoadIllustrationSpriteWithFallback("loc_kamakura_shrine");
+            Sprite hakataGenkoSp = LoadIllustrationSpriteWithFallback("loc_hakata_genko");
+            Sprite mioSmileSp = GetMioSprite(CharacterEmotion.Smile);
+            Sprite mioShockedSp = GetMioSprite(CharacterEmotion.Shocked);
+            Sprite reiSmileSp = GetReiSprite(CharacterEmotion.Smile);
+            Sprite reiSweatSp = GetReiSprite(CharacterEmotion.Sweat);
+            Sprite reiPointSp = GetReiSprite(CharacterEmotion.Pointing);
+            Sprite yoritomoLaughSp = GetWitnessSprite(CharacterEmotion.Laugh);
+
+            _opEpisodeTitleBanner.SetActive(false);
+            _opTopEyelidBar.sizeDelta = new Vector2(0f, 36f);
+            _opBottomEyelidBar.sizeDelta = new Vector2(0f, 36f);
+            _opCharacterImage.gameObject.SetActive(true);
+            _opCharacterImage.color = Color.white;
+            _opCharRect.anchoredPosition = new Vector2(0f, 460f);
+            _opCharRect.localRotation = Quaternion.identity;
+
+            if (timewarpSp != null) _opIllustrationImage.sprite = timewarpSp;
+            _opIllustrationImage.color = Color.white;
+            if (reiSweatSp != null) _opCharacterImage.sprite = reiSweatSp;
+            _sound.PlayDamage();
+            _opEraYearText.text = "🌀 時空の裂け目（新たな時代へタイムワープ！）";
+            _opVisualArtText.text = "平安時代の真実を守った直後、古文書が刀剣のごとき蒼い光を放ち再び時空が開く！";
+
+            yield return PlayOpeningCutRoutine(
+                "レイ",
+                "うわぁっ！？平安京の歴史を取り戻したばかりなのに、また古文書が激しく光りだしたぞ！\n今度はどんな時代へ飛ぶんだ……！？"
+            );
+
+            if (mioShockedSp != null) _opCharacterImage.sprite = mioShockedSp;
+            yield return PlayOpeningCutRoutine(
+                "ミオ",
+                "レイくん、掴まって！1185年の壇ノ浦の戦い――ついに武士が政治の主役になる『鎌倉時代』で、大きな歴史改ざんが始まっているよ！"
+            );
+
+            TriggerFlashAndShake(0.4f, 15f);
+            if (kamakuraShrineSp != null) _opIllustrationImage.sprite = kamakuraShrineSp;
+            if (mioSmileSp != null) _opCharacterImage.sprite = mioSmileSp;
+            _sound.PlayClearFanfare();
+            _opEraYearText.text = "⚔️ 西暦1192年 鎌倉・鶴岡八幡宮（武士の都）";
+            _opVisualArtText.text = "三方を山に、南を海に囲まれた天然の要害・鎌倉！武士の世が幕を開ける！";
+
+            yield return PlayOpeningCutRoutine(
+                "ミオ",
+                "着いたよ！ここは源氏が幕府を開いた武士の都・【鎌倉】！1185年に【守護・地頭】が置かれ、1192年に【源頼朝】が【征夷大将軍】になった時代だよ！"
+            );
+
+            if (reiSmileSp != null) _opCharacterImage.sprite = reiSmileSp;
+            yield return PlayOpeningCutRoutine(
+                "レイ",
+                "すごい熱気だ！将軍の【御恩】と御家人の【奉公】――【封建制度】で結ばれた武士たちの都なんだね！"
+            );
+
+            TriggerFlashAndShake(0.45f, 22f);
+            if (yoritomoLaughSp != null) _opCharacterImage.sprite = yoritomoLaughSp;
+            _sound.PlayDamage();
+            _opEraYearText.text = "⚠️ 歴史改ざん警報：鎌倉時代（1185年〜1333年）";
+            _opVisualArtText.text = "初代将軍・源頼朝が「源氏永遠支配と元寇の無傷勝利」へ歴史を書き換え宣言！";
+
+            yield return PlayOpeningCutRoutine(
+                "頼朝",
+                "フハハハ！この源頼朝が築いた幕府に曇りも衰退もなし！源氏将軍は永遠に続き、元の大軍すら1ミリも傷つかず退けた完璧な歴史に書き換えてくれよう！"
+            );
+
+            if (mioShockedSp != null) _opCharacterImage.sprite = mioShockedSp;
+            yield return PlayOpeningCutRoutine(
+                "ミオ",
+                "そんなの嘘ばっかり！源氏は3代で絶えて北条氏の【執権政治】になったし、【元寇】の恩賞不足と【永仁の徳政令】で幕府は崩れていくのに……！"
+            );
+
+            if (hakataGenkoSp != null) _opIllustrationImage.sprite = hakataGenkoSp;
+            yield return new WaitForSeconds(0.28f);
+            if (kamakuraShrineSp != null) _opIllustrationImage.sprite = kamakuraShrineSp;
+
+            if (reiPointSp != null) _opCharacterImage.sprite = reiPointSp;
+            _sound.PlayEvidenceGet();
+            _opEraYearText.text = "📍 鎌倉時代（鎌倉・京都・東大寺南大門・博多湾）";
+            _opVisualArtText.text = "源義経・北条政子・後鳥羽上皇・運慶・親鸞・日蓮・北条時宗から真実を集めよう！";
+            if (_opEpisodeTitleText != null) _opEpisodeTitleText.text = "⚔️ 第4話：いざ鎌倉！逆転の鎌倉時代 〜武士の世の誕生と元寇の真実〜";
+            _opEpisodeTitleBanner.SetActive(true);
+
+            yield return PlayOpeningCutRoutine(
+                "レイ",
+                "その都合のいい書き換え、法廷で暴いてみせる！\nミオ、鎌倉から京都・博多湾まで調査して、頼朝さんの矛盾を打ち砕く史料を集めよう！",
+                4.2f
+            );
+
+            _opEpisodeTitleBanner.SetActive(false);
+            FinishOpeningAndStartInvestigation();
+        }
+
         private void FinishOpeningAndStartInvestigation()
         {
             if (_opCoroutine != null)
@@ -2922,7 +3149,11 @@ namespace AsukaHistoryCourt
                     {
                         sp = GetSeimeiSprite(emotion);
                     }
-                    else if (speaker.Contains("蘇我") || speaker.Contains("馬子") || speaker.Contains("仲麻呂") || speaker.Contains("道長") || (speaker.Contains("藤原") && !speaker.Contains("純友") && !speaker.Contains("頼通")))
+                    else if (speaker.Contains("義経") || speaker.Contains("政子") || speaker.Contains("後鳥羽") || speaker.Contains("運慶") || speaker.Contains("親鸞") || speaker.Contains("日蓮") || speaker.Contains("時宗"))
+                    {
+                        sp = GetEpisode4GuestSprite(speaker, emotion);
+                    }
+                    else if (speaker.Contains("蘇我") || speaker.Contains("馬子") || speaker.Contains("仲麻呂") || speaker.Contains("道長") || speaker.Contains("頼朝") || (speaker.Contains("藤原") && !speaker.Contains("純友") && !speaker.Contains("頼通")))
                     {
                         sp = GetWitnessSprite(emotion);
                     }
@@ -3166,6 +3397,7 @@ namespace AsukaHistoryCourt
 
                     string witnessWrongLine = _currentEpisodeNumber switch
                     {
+                        4 => "源 頼朝：「[laugh]フッ……笑止な！この源頼朝の前で、そのような見当違いの史料を掲げるとはな！」",
                         3 => "藤原 道長：「[laugh]フフ…実に滑稽よな。満ち足りた望月の前で、そのような的はずれな史料を掲げるとは…雅のかけらもないわ！」",
                         2 => "藤原 仲麻呂：「[laugh]フッハハハ！甘いぞ小僧！我が藤原の前にそのような史料など無力よ！」",
                         _ => "蘇我 馬子：「[laugh]フッフッフ…甘いぞ小僧！今の私の証言と、その史料は直接矛盾しておらんわ！」"
@@ -3407,7 +3639,22 @@ namespace AsukaHistoryCourt
                         }
                     }
                 }
-                else if (speaker.Contains("蘇我") || speaker.Contains("馬子") || speaker.Contains("仲麻呂") || speaker.Contains("道長") || (speaker.Contains("藤原") && !speaker.Contains("純友") && !speaker.Contains("頼通")))
+                else if (speaker.Contains("義経") || speaker.Contains("政子") || speaker.Contains("後鳥羽") || speaker.Contains("運慶") || speaker.Contains("親鸞") || speaker.Contains("日蓮") || speaker.Contains("時宗"))
+                {
+                    SwitchCourtCamera(CourtCameraAngle.WitnessStand);
+                    if (_witnessPortraitImage != null)
+                    {
+                        Sprite sp = GetEpisode4GuestSprite(speaker, emotion);
+                        if (sp != null)
+                        {
+                            _witnessPortraitImage.sprite = sp;
+                            _witnessPortraitImage.color = Color.white;
+                            _witnessPortraitImage.rectTransform.localRotation = Quaternion.identity;
+                            if (_witnessEffectEmojiText != null) _witnessEffectEmojiText.text = "";
+                        }
+                    }
+                }
+                else if (speaker.Contains("蘇我") || speaker.Contains("馬子") || speaker.Contains("仲麻呂") || speaker.Contains("道長") || speaker.Contains("頼朝") || (speaker.Contains("藤原") && !speaker.Contains("純友") && !speaker.Contains("頼通")))
                 {
                     SwitchCourtCamera(CourtCameraAngle.WitnessStand);
                     SetWitnessEmotion(emotion);
@@ -3484,7 +3731,20 @@ namespace AsukaHistoryCourt
 
         public Sprite GetWitnessSprite(CharacterEmotion emotion)
         {
-            if (_currentEpisodeNumber == 3)
+            if (_currentEpisodeNumber == 4)
+            {
+                string resY = emotion switch
+                {
+                    CharacterEmotion.Sweat => "char_yoritomo_sweat",
+                    CharacterEmotion.Damage or CharacterEmotion.Shocked => "char_yoritomo_damage",
+                    CharacterEmotion.Laugh or CharacterEmotion.Smile => "char_yoritomo_laugh",
+                    _ => "char_yoritomo_normal"
+                };
+                Sprite spY = LoadIllustrationSprite(resY);
+                if (spY != null) return spY;
+            }
+
+            if (_currentEpisodeNumber == 3 || _currentEpisodeNumber == 4)
             {
                 string resM = emotion switch
                 {
@@ -3534,6 +3794,25 @@ namespace AsukaHistoryCourt
             Sprite sp = LoadIllustrationSprite("char_seimei");
             if (sp != null) return sp;
             return GetWitnessSprite(CharacterEmotion.Normal);
+        }
+
+        public Sprite GetEpisode4GuestSprite(string speaker, CharacterEmotion emotion = CharacterEmotion.Normal)
+        {
+            string resName = "";
+            if (speaker.Contains("義経")) resName = "char_yoshitsune";
+            else if (speaker.Contains("政子")) resName = "char_masako";
+            else if (speaker.Contains("後鳥羽")) resName = "char_gotoba";
+            else if (speaker.Contains("運慶")) resName = "char_unkei";
+            else if (speaker.Contains("親鸞")) resName = "char_shinran";
+            else if (speaker.Contains("日蓮")) resName = "char_nichiren";
+            else if (speaker.Contains("時宗")) resName = "char_tokimune";
+
+            if (!string.IsNullOrEmpty(resName))
+            {
+                Sprite sp = LoadIllustrationSprite(resName);
+                if (sp != null) return sp;
+            }
+            return GetMioSprite(emotion);
         }
 
         public void SetReiEmotion(CharacterEmotion emotion)
@@ -3621,6 +3900,27 @@ namespace AsukaHistoryCourt
             if (body.Contains("[normal]")) return CharacterEmotion.Normal;
 
             // 2. 発話者ごとのセリフ文脈に応じた自動判定
+
+            // 源 頼朝（第4話・鎌倉時代 証人/対立者）
+            if (speaker.Contains("頼朝"))
+            {
+                if (body.Contains("なにィ") || body.Contains("グワ") || body.Contains("ぐわ") ||
+                    body.Contains("ぐぬぬ") || body.Contains("なんだと") || body.Contains("うわぁ") ||
+                    body.Contains("論破") || body.Contains("見抜かれた") || body.Contains("完全敗北") ||
+                    body.Contains("絶え"))
+                    return CharacterEmotion.Damage;
+
+                if (body.Contains("ぬっ") || body.Contains("うっ") || body.Contains("うぐ") ||
+                    body.Contains("ええい") || body.Contains("くっ") || body.Contains("黙れ") ||
+                    body.Contains("小癪な") || body.Contains("むっ"))
+                    return CharacterEmotion.Sweat;
+
+                if (body.Contains("フッ") || body.Contains("フハハ") || body.Contains("笑止") ||
+                    body.Contains("当然") || body.Contains("盤石") || body.Contains("フン"))
+                    return CharacterEmotion.Laugh;
+
+                return CharacterEmotion.Normal;
+            }
 
             // 藤原 道長（第3話・平安時代 証人/対立者）
             if (speaker.Contains("道長") || (_currentEpisodeNumber == 3 && speaker.Contains("藤原") && !speaker.Contains("純友") && !speaker.Contains("頼通")))
@@ -3830,6 +4130,7 @@ namespace AsukaHistoryCourt
             if (_evidenceTabEp1Btn != null) _evidenceTabEp1Btn.gameObject.SetActive(showEpisodeTabs);
             if (_evidenceTabEp2Btn != null) _evidenceTabEp2Btn.gameObject.SetActive(showEpisodeTabs);
             if (_evidenceTabEp3Btn != null) _evidenceTabEp3Btn.gameObject.SetActive(showEpisodeTabs);
+            if (_evidenceTabEp4Btn != null) _evidenceTabEp4Btn.gameObject.SetActive(showEpisodeTabs);
 
             // タブの背景色を更新（選択中の時代をハイライト）
             if (showEpisodeTabs)
@@ -3837,6 +4138,7 @@ namespace AsukaHistoryCourt
                 Image tab1Img = _evidenceTabEp1Btn?.transform.Find("InnerFill")?.GetComponent<Image>();
                 Image tab2Img = _evidenceTabEp2Btn?.transform.Find("InnerFill")?.GetComponent<Image>();
                 Image tab3Img = _evidenceTabEp3Btn?.transform.Find("InnerFill")?.GetComponent<Image>();
+                Image tab4Img = _evidenceTabEp4Btn?.transform.Find("InnerFill")?.GetComponent<Image>();
                 if (tab1Img != null)
                 {
                     tab1Img.color = (_evidenceModalViewingEpisode == 1)
@@ -3855,6 +4157,12 @@ namespace AsukaHistoryCourt
                         ? new Color(0.85f, 0.45f, 0.15f, 0.98f) // 選択中ゴールド朱色
                         : new Color(0.18f, 0.24f, 0.45f, 0.96f);
                 }
+                if (tab4Img != null)
+                {
+                    tab4Img.color = (_evidenceModalViewingEpisode == 4)
+                        ? new Color(0.85f, 0.45f, 0.15f, 0.98f) // 選択中ゴールド朱色
+                        : new Color(0.18f, 0.24f, 0.45f, 0.96f);
+                }
             }
 
             // 表示対象エピソードの証拠品リストを取得
@@ -3863,6 +4171,7 @@ namespace AsukaHistoryCourt
                 1 => HistoryDatabase.GetEpisode1Asuka().evidences,
                 2 => HistoryDatabase.GetEpisode2Nara().evidences,
                 3 => HistoryDatabase.GetEpisode3Heian().evidences,
+                4 => HistoryDatabase.GetEpisode4Kamakura().evidences,
                 _ => _allEvidences
             };
 
@@ -3871,12 +4180,13 @@ namespace AsukaHistoryCourt
                 1 => "飛鳥時代",
                 2 => "奈良時代",
                 3 => "平安時代",
+                4 => "鎌倉時代",
                 _ => "日本史"
             };
             _evidenceModalHeaderText.text = isPresent
                 ? $"👉 【 法廷記録 】矛盾を暴く『{eraTitle}の史料』を選んで【つきつける】！"
                 : $"📁 【 法廷記録 】{eraTitle}の重要史料ファイル（全{list.Count}種）";
-            SetPadding(_evidenceModalHeaderText.rectTransform, 26f, showEpisodeTabs ? 825f : 185f, 4f, 4f);
+            SetPadding(_evidenceModalHeaderText.rectTransform, 26f, showEpisodeTabs ? 935f : 175f, 4f, 4f);
 
             _presentEvidenceConfirmButton.gameObject.SetActive(isPresent);
 
@@ -3983,7 +4293,11 @@ namespace AsukaHistoryCourt
             if (found != null) return found;
 
             var ep3 = HistoryDatabase.GetEpisode3Heian().evidences;
-            return ep3.Find(e => e.id == id);
+            found = ep3.Find(e => e.id == id);
+            if (found != null) return found;
+
+            var ep4 = HistoryDatabase.GetEpisode4Kamakura().evidences;
+            return ep4.Find(e => e.id == id);
         }
 
         /// <summary>
